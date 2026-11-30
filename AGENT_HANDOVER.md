@@ -175,6 +175,27 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-11-25** - **Multi-tenant email sender identity.** All outbound
+  mail was stamped "Assurance Cooperative" because the From name came
+  from the global `SMTP_FROM_NAME` env. `sendEmail` now resolves the
+  sender per-Cooperative at send time: display name = the sending org's
+  `smtp_from_name` or org name (new `organizations.smtp_from_name`),
+  address = `smtp_from_address` override or `SMTP_FROM` fallback
+  (new `organizations.smtp_from_address`), Reply-To = the org admin
+  email. Resolution happens inside `sendEmail`/`formatFromAddress`/
+  `sendViaRelay` via `getOrgSlugOrNull`, so every existing caller gets
+  the right identity with zero call-site changes; callers can still
+  override via `fromName`/`fromAddress`/`replyTo` params. Bluehost
+  relay accepts optional `replyTo` (defaults to old behavior).
+  Platform admin route `PUT /api/platform/organizations/:slug/email-sender`
+  sets per-org overrides; `updateOrganizationEmailSender` is the
+  service-level setter. `SMTP_FROM`/`SMTP_FROM_NAME` remain the
+  platform-level fallback - should be a neutral platform address, not
+  a Cooperative name (`.env.example` updated to say so). Caveat:
+  per-org From domains that differ from the relay host need that
+  domain's DNS auth (SPF/DKIM) or deliverability suffers; the neutral
+  relay-domain address stays aligned.
+
 - **2026-11-25** - **Document template picker: borrower docs were
   unlinkable.** The FlexxForms catalog classified master documents only
   by name (guarantor/guarantee -> guarantor group, borrower -> borrower

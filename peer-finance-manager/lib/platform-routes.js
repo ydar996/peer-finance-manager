@@ -151,6 +151,36 @@ function registerPlatformRoutes(app) {
     }
   );
 
+  app.put(
+    "/api/platform/organizations/:slug/email-sender",
+    attachPlatformUser,
+    requirePlatformAuth,
+    (req, res) => {
+      try {
+        const { updateOrganizationEmailSender } = require("./organization-service");
+        const org = updateOrganizationEmailSender(req.params.slug, {
+          fromAddress: req.body?.fromAddress,
+          fromName: req.body?.fromName,
+        });
+        recordSecurityEvent({
+          organizationSlug: org.slug,
+          eventType: "org.email_sender.updated",
+          severity: "info",
+          actorLabel: req.platformUser?.email || null,
+          ip: clientIp(req),
+          detail: `from=${org.smtpFromAddress || "default"} name=${org.smtpFromName || "default"}`,
+        });
+        res.json({
+          success: true,
+          smtpFromAddress: org.smtpFromAddress,
+          smtpFromName: org.smtpFromName,
+        });
+      } catch (err) {
+        res.status(400).json({ error: err.message });
+      }
+    }
+  );
+
   app.post(
     "/api/platform/ng-bank-transfer-details",
     attachPlatformUser,

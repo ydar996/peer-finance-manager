@@ -52,6 +52,8 @@ function ensureBillingSchema(db) {
   add(`ADD COLUMN subscription_grace_until TEXT`);
   add(`ADD COLUMN admin_email TEXT`);
   add(`ADD COLUMN country_code TEXT`);
+  add(`ADD COLUMN smtp_from_address TEXT`);
+  add(`ADD COLUMN smtp_from_name TEXT`);
 }
 
 function getRegistryDb() {
@@ -201,6 +203,8 @@ function mapOrganizationRow(row) {
     subscriptionGraceUntil: row.subscription_grace_until || null,
     adminEmail: row.admin_email || null,
     countryCode: row.country_code || null,
+    smtpFromAddress: row.smtp_from_address || null,
+    smtpFromName: row.smtp_from_name || null,
   };
 }
 
@@ -212,7 +216,7 @@ function listOrganizations() {
               subscription_status, subscription_plan, payment_method, billing_email,
               stripe_customer_id, stripe_subscription_id, subscription_current_period_end,
               check_payment_reference, subscription_notes, subscription_updated_at,
-              subscription_grace_until, country_code
+              subscription_grace_until, country_code, smtp_from_address, smtp_from_name
        FROM organizations ORDER BY name`
     )
     .all()
@@ -229,7 +233,7 @@ function getOrganization(slug) {
               subscription_status, subscription_plan, payment_method, billing_email,
               stripe_customer_id, stripe_subscription_id, subscription_current_period_end,
               check_payment_reference, subscription_notes, subscription_updated_at,
-              subscription_grace_until, country_code
+              subscription_grace_until, country_code, smtp_from_address, smtp_from_name
        FROM organizations WHERE slug = ?`
     )
     .get(normalized);
@@ -304,6 +308,31 @@ function updateOrganizationBilling(slug, fields) {
   }
   if (!sets.length) return getOrganization(normalized);
   sets.push(`subscription_updated_at = datetime('now')`);
+  values.push(normalized);
+  db.prepare(`UPDATE organizations SET ${sets.join(", ")} WHERE slug = ?`).run(...values);
+  return getOrganization(normalized);
+}
+
+function updateOrganizationEmailSender(slug, fields = {}) {
+  const db = getRegistryDb();
+  const normalized = normalizeSlug(slug);
+  if (!getOrganization(normalized)) throw new Error("Organization not found");
+  const sets = [];
+  const values = [];
+  if (fields.fromAddress !== undefined) {
+    const value = String(fields.fromAddress || "").trim().toLowerCase();
+    if (value && !value.includes("@")) {
+      throw new Error("Sender address must be a valid email address");
+    }
+    sets.push(`smtp_from_address = ?`);
+    values.push(value || null);
+  }
+  if (fields.fromName !== undefined) {
+    const value = String(fields.fromName || "").trim();
+    sets.push(`smtp_from_name = ?`);
+    values.push(value || null);
+  }
+  if (!sets.length) return getOrganization(normalized);
   values.push(normalized);
   db.prepare(`UPDATE organizations SET ${sets.join(", ")} WHERE slug = ?`).run(...values);
   return getOrganization(normalized);
@@ -444,6 +473,7 @@ module.exports = {
   updateOrganizationCountry,
   updateOrganizationAdminEmail,
   updateOrganizationBilling,
+  updateOrganizationEmailSender,
   migrateLegacyDatabaseIfNeeded,
   migrateLegacyOrgBillingDefaults,
   backfillOrganizationAdminEmails,
