@@ -43,6 +43,10 @@ $text = (string) ($data['text'] ?? '');
 $html = (string) ($data['html'] ?? '');
 $from = trim((string) ($data['from'] ?? ''));
 $fromName = trim((string) ($data['fromName'] ?? 'Peer Finance Manager'));
+$replyTo = trim((string) ($data['replyTo'] ?? ''));
+if ($replyTo !== '' && !filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
+    $replyTo = '';
+}
 
 if ($to === '' || $subject === '' || $from === '') {
     http_response_code(400);
@@ -57,8 +61,9 @@ if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !filter_var($from, FILTER_VALIDAT
 }
 
 $fromHeader = sprintf('%s <%s>', encodeHeaderValue($fromName), $from);
+$replyToHeader = $replyTo !== '' ? $replyTo : $from;
 $body = buildBody($text, $html);
-$headers = buildHeaders($fromHeader, $body['contentType']);
+$headers = buildHeaders($fromHeader, $body['contentType'], $replyToHeader);
 
 $sent = @mail($to, encodeHeaderValue($subject), $body['message'], $headers);
 if (!$sent) {
@@ -104,10 +109,10 @@ function buildBody(string $text, string $html): array
     return ['message' => $text, 'contentType' => 'text/plain; charset=UTF-8'];
 }
 
-function buildHeaders(string $fromHeader, string $contentType): string
+function buildHeaders(string $fromHeader, string $contentType, string $replyToHeader): string
 {
     $headers = "From: {$fromHeader}\r\n";
-    $headers .= "Reply-To: {$fromHeader}\r\n";
+    $headers .= "Reply-To: {$replyToHeader}\r\n";
     $headers .= "MIME-Version: 1.0\r\n";
     $headers .= "Content-Type: {$contentType}\r\n";
     $headers .= "X-Mailer: Peer-Finance-Manager-Relay\r\n";

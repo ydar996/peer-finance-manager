@@ -32,13 +32,71 @@ function getSmtpTransport() {
   });
 }
 
-function formatFromAddress() {
-  const address = process.env.SMTP_FROM;
-  const name = process.env.SMTP_FROM_NAME || "Peer Finance Manager";
+function resolveFromName(explicit) {
+  if (explicit && String(explicit).trim()) {
+    return String(explicit).trim();
+  }
+  try {
+    const { getOrgSlugOrNull } = require("./org-context");
+    const slug = getOrgSlugOrNull();
+    if (slug) {
+      const { getOrganization } = require("./organization-service");
+      const org = getOrganization(slug);
+      const name = org?.smtpFromName || org?.name;
+      if (name) return String(name).trim();
+    }
+  } catch (_) {
+    /* fall back to env default */
+  }
+  return process.env.SMTP_FROM_NAME || "Peer Finance Manager";
+}
+
+function resolveFromAddress(explicit) {
+  if (explicit && String(explicit).includes("@")) {
+    return String(explicit).trim().toLowerCase();
+  }
+  try {
+    const { getOrgSlugOrNull } = require("./org-context");
+    const slug = getOrgSlugOrNull();
+    if (slug) {
+      const { getOrganization } = require("./organization-service");
+      const custom = getOrganization(slug)?.smtpFromAddress;
+      if (custom && String(custom).includes("@")) {
+        return String(custom).trim().toLowerCase();
+      }
+    }
+  } catch (_) {
+    /* fall back to env default */
+  }
+  return process.env.SMTP_FROM;
+}
+
+function resolveReplyTo(explicit) {
+  if (explicit && String(explicit).includes("@")) {
+    return String(explicit).trim();
+  }
+  try {
+    const { getOrgSlugOrNull } = require("./org-context");
+    const slug = getOrgSlugOrNull();
+    if (slug) {
+      const { getOrganization } = require("./organization-service");
+      const email =
+        getOrganization(slug)?.adminEmail || getOrganization(slug)?.admin_email;
+      if (email && String(email).includes("@")) return String(email).trim();
+    }
+  } catch (_) {
+    /* optional */
+  }
+  return null;
+}
+
+function formatFromAddress(fromName, fromAddress) {
+  const address = resolveFromAddress(fromAddress);
+  const name = resolveFromName(fromName);
   return `"${name.replace(/"/g, "")}" <${address}>`;
 }
 
-async function sendViaRelay({ to, subject, text, html }) {
+async function sendViaRelay({ to, subject, text, html, fromName, fromAddress, replyTo }) {
   const response = await fetch(process.env.EMAIL_RELAY_URL, {
     method: "POST",
     headers: {
@@ -50,8 +108,9 @@ async function sendViaRelay({ to, subject, text, html }) {
       subject,
       text,
       html,
-      from: process.env.SMTP_FROM,
-      fromName: process.env.SMTP_FROM_NAME || "Peer Finance Manager",
+      from: resolveFromAddress(fromAddress),
+      fromName: resolveFromName(fromName),
+      replyTo: resolveReplyTo(replyTo) || undefined,
     }),
   });
 
@@ -76,20 +135,21 @@ async function sendViaRelay({ to, subject, text, html }) {
   return { sent: true, to, via: "relay" };
 }
 
-async function sendEmail({ to, subject, text, html }) {
+async function sendEmail({ to, subject, text, html, fromName, fromAddress, replyTo }) {
   if (!isEmailConfigured()) {
     trace.warn("Email skipped — not configured", { to, subject });
     return { sent: false, skipped: true, reason: "not_configured" };
   }
 
   if (isRelayConfigured()) {
-    const result = await sendViaRelay({ to, subject, text, html });
+    const result = await sendViaRelay({ to, subject, text, html, fromName, fromAddress, replyTo });
     return result;
   }
 
   const transport = getSmtpTransport();
   await transport.sendMail({
-    from: formatFromAddress(),
+    from: formatFromAddress(fromName, fromAddress),
+    replyTo: resolveReplyTo(replyTo) || undefined,
     to,
     subject,
     text,
