@@ -2024,6 +2024,36 @@ app.put("/api/cooperative/member-email-notifications", requireAdmin, restoreOrgC
   }
 });
 
+app.get("/api/cooperative/email-sender", requireAdmin, restoreOrgContext, (_req, res) => {
+  try {
+    const { resolveSenderIdentity, isEmailConfigured } = require("./lib/email-service");
+    res.json({ configured: isEmailConfigured(), sender: resolveSenderIdentity() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/cooperative/test-email", requireAdmin, restoreOrgContext, async (req, res) => {
+  try {
+    const to = String(req.body?.to || "").trim().toLowerCase();
+    if (!to.includes("@")) return res.status(400).json({ error: "Enter a valid email address" });
+    const { sendEmail, isEmailConfigured, resolveSenderIdentity } = require("./lib/email-service");
+    if (!isEmailConfigured()) {
+      return res.status(400).json({ error: "Email is not configured on this server" });
+    }
+    const sender = resolveSenderIdentity();
+    const result = await sendEmail({
+      to,
+      subject: "Peer Finance Manager Email Test",
+      text: `This is a test email from ${sender.fromName}. If you can see the Cooperative name and domain address in the From line, email sending is configured correctly.`,
+      html: `<p>This is a test email from <strong>${sender.fromName}</strong>.</p><p>If you can see the Cooperative name and domain address in the From line, email sending is configured correctly.</p>`,
+    });
+    res.json({ success: result.sent !== false, via: result.via, sender });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.get("/api/books/email-audit", requireAdmin, (req, res) => {
   try {
     const {

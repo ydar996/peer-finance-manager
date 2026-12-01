@@ -1795,6 +1795,9 @@ function switchTab(name, options = {}) {
   if (name === "books" && (currentUser?.role === "admin" || currentUser?.role === "staff") && !sameTab) {
     loadBooks();
   }
+  if (name === "maintenance" && currentUser?.role === "admin" && !sameTab) {
+    loadEmailSenderIdentity();
+  }
 
   activeTab = name;
 }
@@ -10572,6 +10575,51 @@ bindChosenFileName("scheduleFile", "scheduleFileName");
 bindChosenFileName("distributionBulkFile", "distributionBulkFileName");
 
 $("#previewDataRestoreBtn")?.addEventListener("click", previewDataRestore);
+
+async function loadEmailSenderIdentity() {
+  const el = $("#emailSenderIdentity");
+  if (!el || currentUser?.role !== "admin") return;
+  try {
+    const res = await fetch("/api/cooperative/email-sender");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to load sender");
+    if (!data.configured) {
+      el.textContent = "not configured on this server";
+      return;
+    }
+    const s = data.sender || {};
+    el.textContent = `${s.fromName || "?"} <${s.from || "?"}>${
+      s.replyTo ? ` · replies to ${s.replyTo}` : ""
+    }`;
+  } catch (err) {
+    el.textContent = err.message;
+  }
+}
+
+$("#sendTestEmailBtn")?.addEventListener("click", async () => {
+  const status = $("#testEmailStatus");
+  const to = String($("#testEmailAddress")?.value || "").trim();
+  if (!to.includes("@")) {
+    setFormStatus(status, "Enter a valid email address.", false);
+    return;
+  }
+  try {
+    const res = await fetch("/api/cooperative/test-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ to }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Send failed");
+    setFormStatus(
+      status,
+      `Test email sent to ${to} as "${data.sender?.fromName} <${data.sender?.from}>". Check that inbox.`,
+      true
+    );
+  } catch (err) {
+    setFormStatus(status, err.message, false);
+  }
+});
 
 $("#dataRestoreForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();

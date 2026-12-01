@@ -158,9 +158,19 @@ async function sendEmail({ to, subject, text, html, fromName, fromAddress, reply
   return { sent: true, to, via: "smtp" };
 }
 
+function resolveSenderIdentity() {
+  return {
+    from: resolveFromAddress(),
+    fromName: resolveFromName(),
+    replyTo: resolveReplyTo(),
+    via: isRelayConfigured() ? "relay" : isSmtpConfigured() ? "smtp" : null,
+  };
+}
+
 module.exports = {
   isEmailConfigured,
   isRelayConfigured,
   isSmtpConfigured,
+  resolveSenderIdentity,
   sendEmail,
 };
