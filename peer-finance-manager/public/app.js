@@ -13127,6 +13127,29 @@ async function refreshMyMessagesEntry() {
   }
 }
 
+function threadCounterpartLabel(thread) {
+  if (currentUser?.role === "member") {
+    return String(organizationName || "").trim() || "Cooperative";
+  }
+  if (thread.audience === "all") return "All Members";
+  if (thread.counterpartName) {
+    const extra = Number(thread.memberCount || 0) - 1;
+    return extra > 0 ? `${thread.counterpartName} +${extra}` : thread.counterpartName;
+  }
+  return "System";
+}
+
+function threadInitials(name) {
+  const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+}
+
+function threadAvatarHue(name) {
+  let hash = 0;
+  for (const ch of String(name || "")) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return hash;
+}
+
 function renderThreadList(listEl, threads, { onOpen, emptyText }) {
   if (!listEl) return;
   if (!threads?.length) {
@@ -13135,16 +13158,26 @@ function renderThreadList(listEl, threads, { onOpen, emptyText }) {
   }
   listEl.innerHTML = threads
     .map((thread) => {
-      const unread = thread.unreadCount > 0 ? `<span class="badge messages-unread-flash">${thread.unreadCount}</span>` : "";
+      const name = threadCounterpartLabel(thread);
+      const initials = threadInitials(name);
+      const hue = threadAvatarHue(name);
+      const unread =
+        thread.unreadCount > 0
+          ? `<span class="badge messages-unread-flash">${thread.unreadCount}</span>`
+          : "";
       return `
         <li>
           <button type="button" class="messages-thread-item${thread.hasUnread ? " has-unread" : ""}" data-thread-id="${thread.id}">
-            <div class="messages-thread-item-title">
-              <span>${escapeHtml(thread.subject || "Message")}</span>
-              ${unread}
-            </div>
-            <p class="messages-thread-item-preview">${escapeHtml(previewMessageBody(thread.lastBody))}</p>
-            <p class="messages-thread-item-meta">${escapeHtml(formatMessageWhen(thread.lastMessageAt))}</p>
+            <span class="messages-thread-avatar" style="--avatar-hue:${hue}">${escapeHtml(initials)}</span>
+            <span class="messages-thread-item-main">
+              <span class="messages-thread-item-title">
+                <span class="messages-thread-item-name">${escapeHtml(name)}</span>
+                <span class="messages-thread-item-meta">${escapeHtml(formatMessageWhen(thread.lastMessageAt))}</span>
+              </span>
+              <span class="messages-thread-item-subject">${escapeHtml(thread.subject || "Message")}</span>
+              <span class="messages-thread-item-preview">${escapeHtml(previewMessageBody(thread.lastBody))}</span>
+            </span>
+            <span class="messages-thread-item-side">${unread}</span>
           </button>
         </li>`;
     })
@@ -13398,9 +13431,19 @@ async function loadAdminMessageRecipients() {
       </label>`
       )
       .join("");
+    updateAdminRecipientCount();
+    list.addEventListener("change", updateAdminRecipientCount);
   } catch (err) {
     if (list) list.innerHTML = `<p class="subtle">${escapeHtml(err.message)}</p>`;
   }
+}
+
+function updateAdminRecipientCount() {
+  const el = $("#adminMessageRecipientCount");
+  if (!el) return;
+  const total = adminMessageRecipientsCache.length;
+  const picked = document.querySelectorAll('input[name="adminMessageMember"]:checked').length;
+  el.textContent = total ? `${picked} of ${total} Selected` : "";
 }
 
 function syncAdminAudiencePicker() {

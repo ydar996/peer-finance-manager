@@ -175,6 +175,17 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-11-30** - **Inbox redesigned to mail-client rows.** Thread
+  list was a stack of bordered cards showing only subject+preview.
+  Now: flat divider-separated rows with a colored initials avatar
+  (hue hashed from name), counterpart name (member name for admin,
+  org name for member, "All Members"/"System" fallbacks, "+N" for
+  multi-recipient sends), subject, one-line preview, right-aligned
+  timestamp. Unread = bold name+subject + soft green tint + count
+  badge. Backend: listInbox() now returns counterpartName via
+  participants->members/member_profiles join. Recipient picker also
+  shows a live "n of m Selected" counter.
+
 - **2026-11-30** - **Messages tab refresh + recipient checkbox fix.**
   The Selected Members list stacked each name under its checkbox:
   .entry-form label sets flex-direction column and .entry-form input

@@ -787,7 +787,13 @@ function listInbox(user) {
               (SELECT created_at FROM coop_messages m WHERE m.thread_id = t.id ORDER BY m.id DESC LIMIT 1) AS lastMessageAt,
               (SELECT sender_role FROM coop_messages m WHERE m.thread_id = t.id ORDER BY m.id DESC LIMIT 1) AS lastSenderRole,
               (SELECT COUNT(*) FROM coop_message_participants mp
-                WHERE mp.thread_id = t.id AND mp.role = 'member') AS memberCount
+                WHERE mp.thread_id = t.id AND mp.role = 'member') AS memberCount,
+              (SELECT COALESCE(NULLIF(TRIM(mp.display_name), ''), mm.name)
+                 FROM coop_message_participants cp
+                 JOIN members mm ON mm.id = cp.member_id
+                 LEFT JOIN member_profiles mp ON mp.member_id = mm.id
+                WHERE cp.thread_id = t.id AND cp.role = 'member'
+                ORDER BY mm.name COLLATE NOCASE LIMIT 1) AS counterpartName
        FROM coop_message_threads t
        INNER JOIN coop_message_participants p ON p.thread_id = t.id AND p.user_id = ?
        ORDER BY COALESCE(t.updated_at, t.created_at) DESC, t.id DESC`
@@ -812,6 +818,7 @@ function listInbox(user) {
       lastMessageAt: row.lastMessageAt || row.updated_at,
       lastSenderRole: row.lastSenderRole || null,
       memberCount: row.memberCount || 0,
+      counterpartName: row.counterpartName || null,
       unreadCount,
       hasUnread: unreadCount > 0,
     };
