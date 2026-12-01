@@ -175,6 +175,15 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-11-25** - **EMAIL-SENDING-SETUP.md: layman walkthrough for
+  @peerfinancemanager.com senders.** New root-level doc covers the
+  whole flow end to end: Namecheap Private Email Launch ($14.88/yr,
+  30-day trial), notifications@ mailbox creation, MX/SPF/DKIM DNS
+  checks, the six Render env vars to set, why EMAIL_RELAY_* must be
+  deleted (relay wins when set), test + troubleshooting, and the
+  per-org sender route for later. Linked from the owner checklist's
+  "system emails" paragraph which it replaces.
+
 - **2026-11-25** - **Multi-tenant email sender identity.** All outbound
   mail was stamped "Assurance Cooperative" because the From name came
   from the global `SMTP_FROM_NAME` env. `sendEmail` now resolves the
