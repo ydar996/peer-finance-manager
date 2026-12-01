@@ -2273,7 +2273,7 @@ tr.loan-row:hover { background: #f8fafc; }
   border: 1px solid #dbe4f0;
   border-radius: 16px;
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(14, 165, 233, 0.1), transparent 55%),
+    radial-gradient(120% 140% at 0% 0%, rgba(30, 122, 78, 0.09), transparent 55%),
     linear-gradient(180deg, #f8fafc 0%, #fff 72%);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
@@ -2308,8 +2308,8 @@ tr.loan-row:hover { background: #f8fafc; }
   animation: messages-entry-glow 1.6s ease-in-out infinite;
 }
 @keyframes messages-entry-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.22); }
-  50% { box-shadow: 0 0 0 7px rgba(14, 165, 233, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(30, 122, 78, 0.22); }
+  50% { box-shadow: 0 0 0 7px rgba(30, 122, 78, 0); }
 }
 
 .messages-layout {
@@ -2384,9 +2384,9 @@ tr.loan-row:hover { background: #f8fafc; }
 .messages-form input[type="text"]:focus,
 .messages-form textarea:focus {
   outline: none;
-  border-color: #7dd3fc;
+  border-color: #86c5a3;
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+  box-shadow: 0 0 0 3px rgba(30, 122, 78, 0.14);
 }
 .messages-form textarea {
   min-height: 140px;
@@ -2436,7 +2436,7 @@ tr.loan-row:hover { background: #f8fafc; }
 }
 .messages-folder-btn.active {
   background: #fff;
-  color: #0f172a;
+  color: #135c3f;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 .messages-email-notices {
@@ -2467,7 +2467,7 @@ tr.loan-row:hover { background: #f8fafc; }
 }
 .messages-audience-option input:checked + span {
   background: #fff;
-  color: #0f172a;
+  color: #135c3f;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 .messages-audience-option:hover span {
@@ -2493,19 +2493,28 @@ tr.loan-row:hover { background: #f8fafc; }
 }
 .messages-recipient-list label {
   display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
+  flex-direction: row;
+  gap: 0.65rem;
+  align-items: center;
   padding: 0.55rem 0.65rem;
   margin: 0;
   border-radius: 10px;
   font-weight: 400;
   cursor: pointer;
 }
+.messages-recipient-list input[type="checkbox"] {
+  width: auto;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  accent-color: #1e7a4e;
+}
 .messages-recipient-list label:hover {
   background: #fff;
 }
 .messages-recipient-list label:has(input:checked) {
   background: #eaf6ee;
+  box-shadow: inset 0 0 0 1px #bbf7d0;
 }
 
 .messages-rich-shell {
@@ -2516,8 +2525,8 @@ tr.loan-row:hover { background: #f8fafc; }
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .messages-rich-shell:focus-within {
-  border-color: #7dd3fc;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+  border-color: #86c5a3;
+  box-shadow: 0 0 0 3px rgba(30, 122, 78, 0.14);
 }
 .messages-rich-toolbar {
   display: flex;
@@ -2549,7 +2558,7 @@ tr.loan-row:hover { background: #f8fafc; }
 }
 .messages-format-btn:active {
   background: #eaf6ee;
-  border-color: #7dd3fc;
+  border-color: #86c5a3;
 }
 .messages-format-btn-wide {
   min-width: auto;
@@ -2620,7 +2629,7 @@ tr.loan-row:hover { background: #f8fafc; }
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .messages-attach-field:hover {
-  border-color: #7dd3fc;
+  border-color: #86c5a3;
   background: #eaf6ee;
 }
 .messages-attach-field-compact {
@@ -2690,15 +2699,14 @@ tr.loan-row:hover { background: #f8fafc; }
 }
 .messages-thread-item:hover,
 .messages-thread-item:focus-visible {
-  border-color: #7dd3fc;
-  background: #f8fbff;
+  border-color: #86c5a3;
+  background: #f4faf6;
   outline: none;
-  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.08);
+  box-shadow: 0 6px 16px rgba(30, 122, 78, 0.08);
   transform: translateY(-1px);
 }
 .messages-thread-item.has-unread {
-  border-color: #fda4af;
-  background: linear-gradient(90deg, #fff1f2 0%, #fff 42%);
+  background: #fff;
   box-shadow: inset 3px 0 0 #f43f5e;
 }
 .messages-thread-item-title {
@@ -2775,8 +2783,8 @@ tr.loan-row:hover { background: #f8fafc; }
 }
 .messages-bubble.from-self {
   align-self: flex-end;
-  background: linear-gradient(180deg, #eaf6ee 0%, #eaf6ee 100%);
-  border-color: #bae6fd;
+  background: #eaf6ee;
+  border-color: #bbf7d0;
   border-radius: 16px 16px 6px 16px;
 }
 .messages-bubble-meta {
