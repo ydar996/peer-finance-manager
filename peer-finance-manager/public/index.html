@@ -2535,6 +2535,19 @@
             <pre id="dataRestorePreview" class="subtle hidden"></pre>
           </div>
           <div class="card accent">
+            <h3>Email Sending Test</h3>
+            <p class="subtle">Send a test email to any address to verify the Cooperative sender identity. Sends only to the address you type: no members are contacted.</p>
+            <p class="subtle">Sending as: <strong id="emailSenderIdentity">Loading…</strong></p>
+            <div class="field-row">
+              <span>Send Test To</span>
+              <input type="email" id="testEmailAddress" placeholder="you@example.com" autocomplete="off" />
+            </div>
+            <div class="panel-head-actions">
+              <button type="button" class="btn primary" id="sendTestEmailBtn">Send Test Email</button>
+            </div>
+            <p id="testEmailStatus" class="status"></p>
+          </div>
+          <div class="card accent">
             <h3>Normalize Profiles (Title Case)</h3>
             <p class="subtle">Backfill member profile and ledger name formatting. Preview first, then apply on production.</p>
             <div class="panel-head-actions">

@@ -175,6 +175,15 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-11-30** - **Admin "Email Sending Test" in Maintenance.** New
+  card on the Maintenance tab shows the resolved sender identity
+  (GET /api/cooperative/email-sender: from name, from address, replyTo,
+  transport) and sends a test email to any typed address via POST
+  /api/cooperative/test-email (admin only, org context, never contacts
+  members). Added resolveSenderIdentity() export in email-service.js.
+  Lets the owner verify the Namecheap SMTP path after setting the
+  Render SMTP_* vars and deleting EMAIL_RELAY_*.
+
 - **2026-11-25** - **EMAIL-SENDING-SETUP.md: layman walkthrough for
   @peerfinancemanager.com senders.** New root-level doc covers the
   whole flow end to end: Namecheap Private Email Launch ($14.88/yr,
