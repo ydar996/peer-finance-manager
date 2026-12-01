@@ -219,12 +219,11 @@ for $14.88/year.
     privacy@peerfinancemanager.com to confirm sending as an alias
     works and does not land in spam at the destination.
 
-**Optional later — system emails from the domain:** the app currently
-sends notifications through its existing relay. To make dues
-reminders/welcome emails come *from* @peerfinancemanager.com instead,
-update SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM in Render env vars using
-the IMAP/SMTP settings shown in the Private Email dashboard. Not
-required now.
+**System emails from the domain:** the app can send all its
+notifications (welcome messages, loan notices, dues reminders) from
+`notifications@peerfinancemanager.com` through this same Private Email
+mailbox. Full layman walkthrough with exact Render env values:
+`EMAIL-SENDING-SETUP.md` at the repo root.
 
 **If you later want 3 separate mailboxes** (e.g. different people
 handling security vs legal), upgrade to the Expand plan
