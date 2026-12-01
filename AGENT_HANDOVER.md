@@ -175,6 +175,16 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-11-30** - **Messages tab refresh + recipient checkbox fix.**
+  The Selected Members list stacked each name under its checkbox:
+  .entry-form label sets flex-direction column and .entry-form input
+  stretches all inputs to width 100%. .messages-recipient-list label
+  now forces row layout and the checkbox gets width auto + accent-color
+  green. Whole messages surface re-accented from sky blue (#7dd3fc)
+  to the app green family (focus rings, thread hover, folder/audience
+  active pills, attach hover, bubble border, entry glow). Unread
+  thread items simplified to an accent bar, no more red gradient card.
+
 - **2026-11-30** - **Admin "Email Sending Test" in Maintenance.** New
   card on the Maintenance tab shows the resolved sender identity
   (GET /api/cooperative/email-sender: from name, from address, replyTo,
