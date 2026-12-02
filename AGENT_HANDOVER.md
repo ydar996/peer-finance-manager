@@ -183,10 +183,9 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
   assistant. All data fictitious. NOTE: during prep an org
   (canary-union-coop-102, Canary Union Cooperative Society) was
   registered on prod via the public endpoint before confirming with
-  the owner; owner prefers to self-register and will delete it from
-  Platform Administration. If kept instead, it is a clean
-  pending-status org with FlexxForms already provisioned
-  (admin@canaryunion.ng).
+  the owner; owner prefers to self-register and deleted it from
+  Platform Administration same day. Its auto-provisioned
+  FlexxForms org may linger harmlessly on the FlexxForms side.
 
 - **2026-11-30** - **Inbox redesigned to mail-client rows.** Thread
   list was a stack of bordered cards showing only subject+preview.
