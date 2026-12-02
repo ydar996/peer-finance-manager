@@ -175,15 +175,18 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
-- **2026-12-02** - **New demo org: Canary Union Cooperative Society**
-  (slug canary-union-coop-102, country NG). Registered via the public
-  /api/auth/register-organization endpoint; FlexxForms auto-provisioned
-  (membership form, loan form, guarantor+borrower doc masters). Admin:
-  admin@canaryunion.ng (password in the user's Downloads run-sheet).
-  subscriptionStatus is "pending": OWNER must activate it from the
-  platform admin before writes work. Demo CSVs in the user's Downloads:
-  members import (14), bank accounts (2), Oct-Nov statement (36 rows,
-  2 loan disbursements + repayments), Dec append file.
+- **2026-12-02** - **Shareable demo pack for a fresh Nigeria org.**
+  public/demo-canary/ holds a noindex instructions page + 4 CSVs
+  (14 fictitious members, 2 bank accounts, Oct-Nov statement with
+  2 loans + repayments, Dec append file) served at
+  peerfinancemanager.com/demo-canary/ for sharing with the owner's
+  assistant. All data fictitious. NOTE: during prep an org
+  (canary-union-coop-102, Canary Union Cooperative Society) was
+  registered on prod via the public endpoint before confirming with
+  the owner; owner prefers to self-register and will delete it from
+  Platform Administration. If kept instead, it is a clean
+  pending-status org with FlexxForms already provisioned
+  (admin@canaryunion.ng).
 
 - **2026-11-30** - **Inbox redesigned to mail-client rows.** Thread
   list was a stack of bordered cards showing only subject+preview.

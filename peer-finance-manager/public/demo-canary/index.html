@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Demo Cooperative Setup Guide</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; line-height: 1.55; }
+  .page { max-width: 780px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+  p, li { font-size: 15px; }
+  ol, ul { padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin: 14px 0; }
+  .files a { display: inline-block; margin: 4px 8px 4px 0; padding: 9px 14px; border: 1px solid #1e7a4e; border-radius: 9px; color: #1e7a4e; text-decoration: none; font-weight: 600; font-size: 14px; background: #fff; }
+  .files a:hover { background: #eaf6ee; }
+  .note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 16px; font-size: 14px; }
+  code { background: #f1f5f9; border-radius: 5px; padding: 1px 6px; font-size: 13px; }
+  .subtle { color: #64748b; font-size: 14px; }
+  .step { font-weight: 700; color: #1e7a4e; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Demo Cooperative Setup Guide</h1>
+  <p class="subtle">Peer Finance Manager: set up a clean demo Cooperative (Nigeria) with members, bank activity, and loans ready to show on video. Takes about 15 minutes.</p>
+
+  <h2>1. Download the Data Files</h2>
+  <div class="card files">
+    <a href="canary-demo-members.csv" download>Members (14 people)</a>
+    <a href="canary-demo-bank-accounts.csv" download>Bank Accounts (2)</a>
+    <a href="canary-demo-bank-statement.csv" download>Bank Statement Oct-Nov</a>
+    <a href="canary-demo-statement-december.csv" download>Bank Statement December</a>
+    <p class="subtle">Right-click and "Save link as" if the file opens in the browser instead of downloading. All data is fictitious.</p>
+  </div>
+
+  <h2>2. Create the Cooperative</h2>
+  <ol>
+    <li>Go to <a href="https://peerfinancemanager.com">peerfinancemanager.com</a>.</li>
+    <li>On the login page, choose <strong>Create a New Cooperative</strong> (the registration form).</li>
+    <li>Country: <strong>Nigeria</strong>. Name it anything you like, for example <em>Canary Union Cooperative Society</em>. The app generates the Cooperative code automatically.</li>
+    <li>Use your own email and a password you will remember. You will be the Cooperative's administrator.</li>
+    <li>After registering, log in with that email and password.</li>
+  </ol>
+  <div class="note">
+    <strong>If you see "subscription inactive" or "pending":</strong> only the platform owner can activate it. Send them the Cooperative code shown on your dashboard and ask them to activate it from Platform Administration. Everything else below works once it is active.
+  </div>
+
+  <h2>3. Quick Settings Check (2 Minutes)</h2>
+  <ol>
+    <li>Open <strong>Record</strong> (Manual Record) then <strong>Membership Policy</strong>. Leave the defaults: one-time registration fee, NGN 50,000 fee and NGN 50,000 initial contribution.</li>
+    <li>Optional: turn on <strong>Share Capital Accounts</strong> if you want to show a third member account type.</li>
+  </ol>
+
+  <h2>4. Add the Bank Accounts</h2>
+  <ol>
+    <li>Open <strong>Import</strong> then <strong>Bank Accounts and Import Settings</strong>.</li>
+    <li>Use the <strong>Bank Account Import Template</strong> upload and choose <code>canary-demo-bank-accounts.csv</code>.</li>
+    <li>You should now see <em>Main Operations Account (GTBank, primary)</em> and <em>Reserve Savings Account (Zenith Bank)</em>.</li>
+  </ol>
+
+  <h2>5. Import the Members</h2>
+  <ol>
+    <li>Open <strong>Import</strong> then the <strong>Member Import</strong> section.</li>
+    <li>Upload <code>canary-demo-members.csv</code>. Preview shows 14 rows, then confirm.</li>
+    <li>Open <strong>Members &amp; Accounts</strong>: 14 members with full biodata.</li>
+  </ol>
+
+  <h2>6. Create One Member Login</h2>
+  <ol>
+    <li>Open <strong>Users</strong> and create a portal login for <strong>Adaeze Okonkwo</strong> (member CAN-104). Pick a simple password and write it down.</li>
+    <li>Adaeze has the smallest contribution balance, so her loan application will require guarantors: perfect for showing the guarantor flow.</li>
+  </ol>
+
+  <h2>7. Import the Bank Statement</h2>
+  <ol>
+    <li>Open <strong>Import</strong> then <strong>Import New Bank Activity</strong>.</li>
+    <li>Choose <strong>Main Operations Account</strong>, upload <code>canary-demo-bank-statement.csv</code>, click <strong>Preview</strong>.</li>
+    <li>The preview shows how each line was classified (New / Review). Click <strong>Add New Transactions</strong>.</li>
+  </ol>
+  <div class="card">
+    <strong>What this one file creates:</strong>
+    <ul>
+      <li>Contribution deposits matched to all 14 members automatically</li>
+      <li>3 entrance/membership fees</li>
+      <li><strong>2 loans</strong>: Emeka Balogun NGN 800,000 and Funke Okafor NGN 250,000, with 2 repayments each</li>
+      <li>Expenses, bank interest, dividend income, and a fixed-deposit investment</li>
+      <li><strong>Cooperative Books</strong> then shows the dashboards filled and <em>Reconciled</em></li>
+    </ul>
+  </div>
+
+  <h2>8. Show the Full Loan Flow (the Highlight)</h2>
+  <ol>
+    <li>Log out. Log in as <strong>Adaeze</strong> on the member portal.</li>
+    <li>Apply for a loan above her balance (for example NGN 300,000). The form asks her to name guarantors: pick <strong>Ngozi Eze</strong> and <strong>Emeka Balogun</strong>.</li>
+    <li>Log out, log back in as the <strong>admin</strong>. Open <strong>Loans</strong>, review, and approve.</li>
+    <li>The signing pipeline appears: the borrower agreement (Adaeze + a Cooperative representative) plus one guaranty document per guarantor. Issue the documents, sign in each embedded document, and watch the stage move to <strong>Ready for Disbursement</strong>.</li>
+    <li>Disbursement lands on the next statement import (below).</li>
+  </ol>
+
+  <h2>9. Monthly Top-Up and Dedup Proof</h2>
+  <ol>
+    <li>Open <strong>Import</strong> then <strong>Import New Bank Activity</strong> again.</li>
+    <li>Upload <code>canary-demo-statement-december.csv</code>: December contributions, repayments, and expenses append cleanly.</li>
+    <li>Nice trick for video: upload the October-November file a second time and every row shows <strong>Skipped</strong>. Nothing ever double-counts.</li>
+  </ol>
+
+  <h2>10. Other Things Worth Showing</h2>
+  <ul>
+    <li><strong>Messages</strong>: compose to all members or selected members; the inbox shows avatar rows.</li>
+    <li><strong>Meetings</strong>, <strong>Automated Messages</strong>, <strong>Public Pages</strong> (About/Bylaws editor).</li>
+    <li><strong>Maintenance</strong> then <strong>Email Sending Test</strong>: send a test email to a real inbox to show the Cooperative's name on the From line.</li>
+    <li>Member portal (<strong>My Account</strong>): balances, statements, loan status, messages.</li>
+    <li>Public pages at <code>/c/&lt;your-cooperative-code&gt;/about</code>, <code>/bylaws</code>, <code>/apply</code> (membership applications arrive via the FlexxForms form, already wired).</li>
+  </ul>
+
+  <p class="subtle" style="margin-top:28px">Everything in these files is made up: names, emails, phones, account numbers. Safe to show on screen and share.</p>
+</div>
+</body>
+</html>
