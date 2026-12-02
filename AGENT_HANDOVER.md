@@ -175,6 +175,16 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-02** - **New demo org: Canary Union Cooperative Society**
+  (slug canary-union-coop-102, country NG). Registered via the public
+  /api/auth/register-organization endpoint; FlexxForms auto-provisioned
+  (membership form, loan form, guarantor+borrower doc masters). Admin:
+  admin@canaryunion.ng (password in the user's Downloads run-sheet).
+  subscriptionStatus is "pending": OWNER must activate it from the
+  platform admin before writes work. Demo CSVs in the user's Downloads:
+  members import (14), bank accounts (2), Oct-Nov statement (36 rows,
+  2 loan disbursements + repayments), Dec append file.
+
 - **2026-11-30** - **Inbox redesigned to mail-client rows.** Thread
   list was a stack of bordered cards showing only subject+preview.
   Now: flat divider-separated rows with a colored initials avatar
