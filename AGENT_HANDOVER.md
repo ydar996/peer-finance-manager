@@ -175,6 +175,16 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-02** - **Demo guide rewritten as exhaustive walkthrough.**
+  peerfinancemanager.com/demo-canary/ now reads as a 12-step guide
+  for someone who has never used the app: exact clicks, exact
+  values, "you should see" checkpoints, troubleshooting table, and
+  a quick-reference card. December statement gained a 300,000 loan
+  disbursement to OKONKWO ADAEZE so the live loan-application demo
+  auto-links on import (guide instructs applying for exactly that
+  amount). Verified the real flow: apply -> admin offers terms ->
+  member accepts -> admin approves -> issue docs -> sign -> disburse.
+
 - **2026-12-02** - **Shareable demo pack for a fresh Nigeria org.**
   public/demo-canary/ holds a noindex instructions page + 4 CSVs
   (14 fictitious members, 2 bank accounts, Oct-Nov statement with
