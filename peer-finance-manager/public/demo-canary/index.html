@@ -23,6 +23,7 @@
   code { background: #eef2f7; border-radius: 5px; padding: 1px 6px; font-size: 13px; }
   .subtle { color: #64748b; font-size: 14px; }
   .nav-hint { color: #1e7a4e; font-weight: 700; }
+  .paste { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px 14px; font-size: 14px; white-space: pre-wrap; margin: 6px 0 12px; }
   table.kv { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.kv td { border: 1px solid #e2e8f0; padding: 8px 10px; }
   table.kv td:first-child { font-weight: 600; width: 38%; background: #f8fafc; }
@@ -45,8 +46,8 @@
     </ul>
   </div>
 
-  <h2>Step 1: Download the 4 Data Files</h2>
-  <p>Click each link below. If a file opens in the browser as text instead of downloading, press <code>Ctrl+S</code> (or right-click the link and choose "Save link as") and save it to your Downloads folder. You need all four.</p>
+  <h2>Step 1: Download the Data Files</h2>
+  <p>Click each link below. If a file opens in the browser as text instead of downloading, press <code>Ctrl+S</code> (or right-click the link and choose "Save link as") and save it to your Downloads folder. You need all nine.</p>
   <div class="card files">
     <a href="canary-demo-members.csv" download>1. Members List</a>
     <a href="canary-demo-bank-accounts.csv" download>2. Bank Accounts</a>
@@ -54,13 +55,21 @@
     <a href="canary-demo-statement-december.csv" download>4. Bank Statement (December)</a>
     <p class="subtle">What they are: a member spreadsheet (14 people), the Cooperative's two bank accounts, and two fake bank statements in Nigerian format (date, description, debit, credit). Statement 3 builds the Cooperative's history; statement 4 is the monthly top-up you import later.</p>
   </div>
+  <div class="card files">
+    <a href="canary-about-us.txt" download>5. About Us Page Text</a>
+    <a href="canary-bylaws.txt" download>6. Bylaws Page Text</a>
+    <a href="canary-community.jpg" download>7. About Photo 1</a>
+    <a href="canary-members-meeting.jpg" download>8. About Photo 2</a>
+    <a href="canary-growth.jpg" download>9. About Photo 3</a>
+    <p class="subtle">What they are: ready-made text and photos for the Cooperative's public pages, used in Step 12d. No writing needed: you paste what is in the files.</p>
+  </div>
 
   <h2>Step 2: Create the Cooperative</h2>
   <ol>
     <li>Open <a href="https://peerfinancemanager.com/register">peerfinancemanager.com/register</a> in your browser.</li>
-    <li>Type a Cooperative name, for example <code>Demo Sunrise Cooperative Society</code>, and click <strong>Continue</strong>.</li>
+    <li>Type the Cooperative name <code>Canary Union Cooperative Society</code> and click <strong>Continue</strong>. (Use this exact name: the ready-made page text in Step 12d already says it. If you pick a different name, open the two text files and replace the name everywhere.)</li>
     <li>The app asks "Is This the Correct Cooperative Name?" Click <strong>Yes, Use This Name</strong>.</li>
-    <li>An <strong>Organization Code</strong> appears (something like <code>demo-sunrise-123</code>). This code is the Cooperative's login ID: write it down or click <strong>Save to Device</strong>. You need it for every sign-in.</li>
+    <li>An <strong>Organization Code</strong> appears (something like <code>canary-union-123</code>). This code is the Cooperative's login ID: write it down or click <strong>Save to Device</strong>. You need it for every sign-in.</li>
     <li>Under <strong>Select Country of Business Location</strong>, choose <strong>Nigeria</strong>.</li>
     <li>Enter your real email as <strong>Administrator Email</strong>, a password (8+ characters), and your name.</li>
     <li>Click <strong>Create Cooperative</strong>.</li>
@@ -186,18 +195,110 @@
   </ol>
   <div class="note"><strong>Great demo trick:</strong> upload the October-November file a second time. Every row shows <strong>Skipped</strong>: the app never double-counts an imported bank line.</div>
 
-  <h2>Step 12: Everything Else Worth Clicking</h2>
-  <ul>
-    <li><span class="nav-hint">Messages</span>: compose a message to All Members or Selected Members (checkbox list beside names, live "n of m Selected" counter). The inbox shows mail-style rows with avatars. Send one, then log in as a member and reply: it threads like email.</li>
-    <li><span class="nav-hint">Meetings</span>: create a meeting with agenda; members see it on their side.</li>
-    <li><span class="nav-hint">Automated Messages</span>: the templates that go out automatically (payment acknowledgments, dues reminders). The member-email gate toggle lives here too.</li>
-    <li><span class="nav-hint">Public Pages</span>: publish an About Us and Bylaws page. Public links appear as buttons: <code>/c/&lt;your-code&gt;/about</code>, <code>/bylaws</code>, <code>/apply</code>.</li>
-    <li><span class="nav-hint">Forms &amp; Documents</span>: the FlexxForms integration panel. The membership application form and loan form were provisioned automatically when the Cooperative was created. The <code>/apply</code> link takes real membership applications: try one from an incognito window, then find it under Members &amp; Accounts pending applications.</li>
-    <li><span class="nav-hint">Maintenance</span> then <strong>Email Sending Test</strong>: shows who the Cooperative sends as (<em>Cooperative name &lt;notifications@peerfinancemanager.com&gt;</em>) and sends a test to any address you type. Useful for proving member emails look right.</li>
-    <li><span class="nav-hint">Security</span> and <span class="nav-hint">Subscription</span>: audit log of sign-ins and changes; billing status.</li>
-    <li><strong>Manual entries</strong>: on <span class="nav-hint">Record</span>, try a deposit, a withdrawal, an expense, and a membership fee for one member. Each lands on the ledger immediately and shows on that member's account.</li>
-    <li><strong>Statements</strong>: on any member's profile or in the member portal, download a monthly statement (PDF/Excel) to show reporting.</li>
-  </ul>
+  <h2>Step 12: The Rest of the App, Scripted</h2>
+  <p>Each part below tells you exactly what to click and gives you the exact text to type or paste, so nothing is left to improvise.</p>
+
+  <h3>12a. Send a message to all members, then get a reply</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Messages</span>. Under <strong>Send To</strong>, leave <strong>All Members</strong> selected.</li>
+    <li>In <strong>Subject</strong>, type: <code>December General Meeting: Saturday 10 AM</code></li>
+    <li>In the message body, paste exactly this:
+      <div class="paste">Dear Members,
+
+Our December general meeting holds this Saturday at 10:00 AM at the Cooperative Hall, 14 Bode Thomas Street, Surulere, Lagos.
+
+We will review the October-November accounts, vote on the 2026 dues schedule, and take questions. Every member is expected to attend or send apologies.
+
+The Executive Committee</div>
+    </li>
+    <li>Click <strong>Send Message</strong>.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> the thread appear in <strong>Sent</strong> (mail-style row with avatar and preview).</div>
+  <ol start="5">
+    <li>Now log in as Adaeze (incognito window, <a href="https://peerfinancemanager.com/member">peerfinancemanager.com/member</a>). Open <strong>Messages</strong>: the message is in her Inbox. Open it, click <strong>Reply</strong>, type: <code>Noted, I will attend. Please confirm the venue is the same hall as last time.</code> and send.</li>
+    <li>Back in the admin window, refresh <span class="nav-hint">Messages</span>.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> the thread back in your Inbox with her reply inside, threaded like email.</div>
+  <div class="note"><strong>Optional:</strong> send a second message with <strong>Selected Members</strong>: tick the checkboxes beside 3 names (the counter shows "3 of 14 Selected") and send a short note. Only those 3 receive it.</div>
+
+  <h3>12b. Schedule and announce a meeting</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Meetings</span>, open <strong>Schedule a Meeting</strong>, and fill:
+      <ul>
+        <li><strong>Title:</strong> <code>December General Meeting</code></li>
+        <li><strong>Date:</strong> the next Saturday on the calendar</li>
+        <li><strong>Time:</strong> <code>10:00</code></li>
+        <li><strong>Location:</strong> <code>Cooperative Hall, 14 Bode Thomas Street, Surulere, Lagos</code></li>
+        <li><strong>Virtual link:</strong> leave empty</li>
+        <li><strong>Agenda:</strong> paste exactly this:
+          <div class="paste">1. Opening and welcome
+2. Minutes of the November meeting
+3. Financial report for October-November
+4. Vote: 2026 dues schedule
+5. Any other business</div>
+        </li>
+      </ul>
+    </li>
+    <li>Click <strong>Save Draft</strong>.</li>
+    <li>The meeting appears in the list with an <strong>Announce to Members</strong> button. Click it and confirm.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> status change to <strong>Announced</strong>. Log in as Adaeze: the meeting shows on her portal's upcoming meetings, and members get an email when email is configured.</div>
+  <div class="note"><strong>Also on this tab:</strong> <strong>Meeting Reminder Settings</strong> controls the automatic reminder email (default: 24 hours before). Leave the default.</div>
+
+  <h3>12c. Look at the automated messages</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Automated Messages</span>.</li>
+    <li>Browse the cards: these are the templates the app sends on its own (payment acknowledgments, dues reminders, meeting notices, report announcements). Open one and read it; no edits needed.</li>
+    <li>Note the gate at the top: when <strong>member notifications</strong> are off, every automated email and portal notice is held for later resend. Leave it on.</li>
+  </ol>
+
+  <h3>12d. Publish the public pages (paste, no writing)</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Public Pages</span>, open <strong>About Us Page</strong>.</li>
+    <li>Open <code>canary-about-us.txt</code> (file 5 from Step 1) in Notepad, select all, copy, and paste it into the page body. Lines like <code>about/canary-community.jpg</code> are photo slots: they are not typos.</li>
+    <li>In the images area of the same section, upload the three photos (files 7-9): <code>canary-community.jpg</code>, <code>canary-members-meeting.jpg</code>, <code>canary-growth.jpg</code>. Keep the filenames exactly as downloaded so the photo slots match.</li>
+    <li>Tick <strong>Publish</strong>, then <strong>Save About Page</strong>.</li>
+    <li>Open <strong>Bylaws Page</strong>, paste the contents of <code>canary-bylaws.txt</code> (file 6), tick <strong>Publish</strong>, <strong>Save Bylaws Page</strong>. (No images on this one.)</li>
+    <li>Click the public link buttons: <code>/c/&lt;your-code&gt;/about</code> and <code>/bylaws</code>. They open in a new tab, no login needed: this is what the outside world sees.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> a public About page with the three photos in place of the <code>about/...</code> lines, and a published Bylaws page.</div>
+
+  <h3>12e. Take a real membership application</h3>
+  <ol>
+    <li>In an incognito window (so you are acting like a stranger), open <code>https://peerfinancemanager.com/c/&lt;your-org-code&gt;/apply</code>.</li>
+    <li>Fill the application form as this fake person:
+      <ul>
+        <li><strong>Name:</strong> Ijeoma Nwachukwu</li>
+        <li><strong>Email:</strong> <code>ijeoma.nwa.demo@gmail.com</code></li>
+        <li><strong>Phone:</strong> <code>+234 803 555 0101</code></li>
+        <li><strong>Address:</strong> <code>12 Adeola Odeku Street, Victoria Island, Lagos</code></li>
+        <li>Anything else the form asks (date of birth, next of kin): invent plausible values.</li>
+      </ul>
+    </li>
+    <li>Submit. Close the incognito window.</li>
+    <li>Back as admin, click <span class="nav-hint">Forms &amp; Documents</span>. Under <strong>Membership Applications</strong>, Ijeoma's application is listed.</li>
+    <li>Click <strong>Accept Member</strong>. The app creates her member record, generates her portal login, and emails her a welcome message when email is configured.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> Ijeoma in <span class="nav-hint">Members &amp; Accounts</span> (15 members now), and her login row in <span class="nav-hint">Users</span>.</div>
+  <div class="note"><strong>Also on this tab:</strong> the FlexxForms settings (membership form, loan form, agreement documents) were provisioned automatically when the Cooperative was created. Nothing to configure.</div>
+
+  <h3>12f. Record manual entries</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Record</span>, open <strong>Member Contributions Account</strong>. Choose member <code>Dotun Ogunleye</code>, type <code>50000</code> as a deposit, today's date, save.</li>
+    <li>Open <strong>Registration Fee</strong>. Choose member <code>Halima Sanni</code>, amount <code>50000</code>, save. Her registration fee is now marked paid.</li>
+    <li>Open <strong>Cooperative Expense</strong>. Amount <code>25000</code>, description <code>Printing and stationery</code>, save.</li>
+    <li>Optional: open <strong>New Loan</strong> or <strong>Loan Repayment</strong> to see the manual loan entry screens (used for loans not created through the application flow).</li>
+  </ol>
+  <div class="see"><b>You should see:</b> each entry land immediately. Open the member's profile in <span class="nav-hint">Members &amp; Accounts</span>: the deposit and fee show on their account; the expense shows in <span class="nav-hint">Cooperative Books</span>.</div>
+
+  <h3>12g. Statements, the monthly report, email test, audit log</h3>
+  <ol>
+    <li><strong>Member statement:</strong> in <span class="nav-hint">Members &amp; Accounts</span> open Emeka Balogun's profile, use the month picker to pick November, download the PDF (or Excel). In Adaeze's member portal, the same picker lives under <strong>My Account</strong>.</li>
+    <li><strong>Monthly report:</strong> <span class="nav-hint">Status Report</span> then <strong>Generate Report</strong>. Click <strong>Send Preview to Admin Only</strong> to email it to yourself first, then <strong>Publish to Members</strong>: members get the announcement.</li>
+    <li><strong>Email test:</strong> <span class="nav-hint">Maintenance</span> then <strong>Email Sending Test</strong>. Type your own email address, click <strong>Send Test Email</strong>. Check your inbox (and spam): the From line should read <em>Your Cooperative Name &lt;notifications@peerfinancemanager.com&gt;</em>.</li>
+    <li><strong>Audit trail:</strong> <span class="nav-hint">Security</span> shows the log of today's sign-ins and changes: everything you just did is recorded there.</li>
+    <li><strong>Billing:</strong> <span class="nav-hint">Subscription</span> shows the Cooperative's plan status.</li>
+  </ol>
 
   <h2>When Something Goes Wrong</h2>
   <table class="trouble">

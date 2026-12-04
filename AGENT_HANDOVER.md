@@ -175,6 +175,20 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-02** - **Demo guide round 3: Step 12 fully scripted.**
+  Owner feedback: "give specific instructions and provide specific
+  content." Step 12 replaced by seven scripted parts (12a-12g) with
+  paste-ready text: exact message subject/body + reply text, a
+  meeting agenda, manual ledger entries with member names and
+  amounts, a fake membership applicant (Ijeoma Nwachukwu), and the
+  email-test steps. New files in public/demo-canary/: canary-
+  about-us.txt + canary-bylaws.txt (org name updated to "Canary
+  Union Cooperative Society", which the guide now fixes as the
+  demo org name in Step 2) and 3 About-page photos (community,
+  members-meeting, growth). Fixed a wrong location: membership
+  applications land under Forms & Documents, not Members &
+  Accounts. No code changed; static content only.
+
 - **2026-12-02** - **Demo guide rewritten as exhaustive walkthrough.**
   peerfinancemanager.com/demo-canary/ now reads as a 12-step guide
   for someone who has never used the app: exact clicks, exact
