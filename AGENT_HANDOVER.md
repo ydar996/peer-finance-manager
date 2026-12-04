@@ -175,6 +175,16 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-02** - **www redirects held until cert lands.**
+  apex `/` and the seven marketing paths were 301ing to
+  https://www.peerfinancemanager.com while GitHub Pages had no
+  certificate yet: visitors hit an SSL error page. scripts/
+  netlify-build-config.js now gates those rules behind a WWW_LIVE
+  flag (currently false): apex serves `/` -> /member and local
+  marketing copies again. Canonicals still point at www so indexing
+  consolidates. FLIP WWW_LIVE to true in the same file once
+  https://www loads and Enforce HTTPS is on.
+
 - **2026-12-02** - **Marketing site detached to www.peerfinancemanager.com.**
   New public repo `ydar996/peer-finance-manager-home` on GitHub Pages
   holds the SEO surface: new homepage with USD/NGN pathway cards
