@@ -9,6 +9,10 @@ if (!apiBase) {
   console.warn("RENDER_API_URL not set — Netlify will serve UI only until you add the API proxy URL.");
 }
 
+// Marketing site on GitHub Pages (www.peerfinancemanager.com). Flip to true once
+// https://www.peerfinancemanager.com serves a valid certificate.
+const WWW_LIVE = false;
+
 const redirects = [
   apiBase ? `/api/*  ${apiBase}/api/:splat  200` : null,
   "/member  /index.html  200",
@@ -22,21 +26,37 @@ const redirects = [
   "/c/*/apply  /cooperative-public.html  200",
   // Marketing pages live on the detached GitHub Pages site (ydar996/peer-finance-manager-home).
   // 301! forces the redirect even though the .html files still exist in public/.
-  "/product  https://www.peerfinancemanager.com/product  301!",
-  "/product.html  https://www.peerfinancemanager.com/product  301!",
-  "/productngn  https://www.peerfinancemanager.com/productngn  301!",
-  "/productngn.html  https://www.peerfinancemanager.com/productngn  301!",
-  "/brochure  https://www.peerfinancemanager.com/brochure  301!",
-  "/brochure.html  https://www.peerfinancemanager.com/brochure  301!",
-  "/brochurengn  https://www.peerfinancemanager.com/brochurengn  301!",
-  "/brochurengn.html  https://www.peerfinancemanager.com/brochurengn  301!",
-  "/features  https://www.peerfinancemanager.com/features  301!",
-  "/features.html  https://www.peerfinancemanager.com/features  301!",
-  "/featuresng  https://www.peerfinancemanager.com/featuresng  301!",
-  "/featuresng.html  https://www.peerfinancemanager.com/featuresng  301!",
-  "/security  https://www.peerfinancemanager.com/security  301!",
-  "/security.html  https://www.peerfinancemanager.com/security  301!",
-  "/  https://www.peerfinancemanager.com/  301!",
+  // HELD OFF until https://www.peerfinancemanager.com has a certificate: send apex
+  // visitors to the local copies instead of a broken-cert page. Flip WWW_LIVE to
+  // true (above) once HTTPS works on www.
+  ...(WWW_LIVE
+    ? [
+        "/product  https://www.peerfinancemanager.com/product  301!",
+        "/product.html  https://www.peerfinancemanager.com/product  301!",
+        "/productngn  https://www.peerfinancemanager.com/productngn  301!",
+        "/productngn.html  https://www.peerfinancemanager.com/productngn  301!",
+        "/brochure  https://www.peerfinancemanager.com/brochure  301!",
+        "/brochure.html  https://www.peerfinancemanager.com/brochure  301!",
+        "/brochurengn  https://www.peerfinancemanager.com/brochurengn  301!",
+        "/brochurengn.html  https://www.peerfinancemanager.com/brochurengn  301!",
+        "/features  https://www.peerfinancemanager.com/features  301!",
+        "/features.html  https://www.peerfinancemanager.com/features  301!",
+        "/featuresng  https://www.peerfinancemanager.com/featuresng  301!",
+        "/featuresng.html  https://www.peerfinancemanager.com/featuresng  301!",
+        "/security  https://www.peerfinancemanager.com/security  301!",
+        "/security.html  https://www.peerfinancemanager.com/security  301!",
+        "/  https://www.peerfinancemanager.com/  301!",
+      ]
+    : [
+        "/product  /product.html  200",
+        "/productngn  /productngn.html  200",
+        "/brochure  /brochure.html  200",
+        "/brochurengn  /brochurengn.html  200",
+        "/features  /features.html  200",
+        "/featuresng  /featuresng.html  200",
+        "/security  /security.html  200",
+        "/  /member  302",
+      ]),
 ]
   .filter(Boolean)
   .join("\n");
