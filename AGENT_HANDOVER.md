@@ -175,6 +175,26 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-02** - **Marketing site detached to www.peerfinancemanager.com.**
+  New public repo `ydar996/peer-finance-manager-home` on GitHub Pages
+  holds the SEO surface: new homepage with USD/NGN pathway cards
+  (canonical + JSON-LD on www), plus product, productngn, features,
+  featuresng, security, brochure, and brochurengn pages copied from
+  public/ and retargeted (canonicals/og on www; app links absolute to
+  apex). App-side: canonicals on the seven public/ marketing pages now
+  point at www, and scripts/netlify-build-config.js now emits 301/301!
+  rules in _redirects sending apex `/` (was a 302 to /member) and those
+  paths (extensionless and .html) to www. The apex keeps the app
+  (/admin, /member, /register, /staff, /api/*, /c/*, /demo-canary/) and
+  /privacy + /terms (linked from www footers). Verified app.js never
+  navigates to `/` so the root redirect cannot strand users. OWNER
+  ACTIONS REQUIRED before www resolves: (1) repoint the www DNS record
+  to ydar996.github.io (currently a Netlify alias), (2) remove
+  www.peerfinancemanager.com from the Netlify site domain aliases,
+  (3) in GitHub repo Settings > Pages, check Enforce HTTPS once the
+  cert issues. Local copy of the site repo: Documents/
+  peer-finance-manager-home.
+
 - **2026-12-02** - **Demo guide round 3: Step 12 fully scripted.**
   Owner feedback: "give specific instructions and provide specific
   content." Step 12 replaced by seven scripted parts (12a-12g) with
