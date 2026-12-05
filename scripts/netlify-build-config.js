@@ -11,7 +11,7 @@ if (!apiBase) {
 
 // Marketing site on GitHub Pages (www.peerfinancemanager.com). Flip to true once
 // https://www.peerfinancemanager.com serves a valid certificate.
-const WWW_LIVE = false;
+const WWW_LIVE = true;
 
 const redirects = [
   apiBase ? `/api/*  ${apiBase}/api/:splat  200` : null,
