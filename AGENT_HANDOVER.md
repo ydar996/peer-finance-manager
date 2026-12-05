@@ -175,6 +175,12 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-02** - **www live: HTTPS cert issued, redirects on.**
+  GitHub Pages provisioned the Let's Encrypt cert for
+  www.peerfinancemanager.com (https 200 verified) and Enforce HTTPS
+  is on (http 301s to https). WWW_LIVE flipped to true: apex `/` and
+  marketing paths now 301 to www permanently.
+
 - **2026-12-02** - **www redirects held until cert lands.**
   apex `/` and the seven marketing paths were 301ing to
   https://www.peerfinancemanager.com while GitHub Pages had no
