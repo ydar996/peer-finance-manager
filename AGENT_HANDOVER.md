@@ -178,8 +178,9 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 - **2026-12-04** - **Loan tenure field now drives repayment schedule.**
   The FlexxForms loan application's new Tenure field (12/18/24 months)
   is parsed into termMonths: LOAN_FIELD_LABELS gained tenure variants
-  (Tenure, Loan Tenure, Tenure (Months), Tenure Months, Repayment
-  Tenure, Repayment Period, Loan Duration, Duration (Months)) in
+  (Desired Tenure (Months) [actual form label], Desired Tenure, Tenure,
+  Loan Tenure, Tenure (Months), Tenure Months, Repayment Tenure,
+  Repayment Period, Loan Duration, Duration (Months)) in
   lib/flexxforms-loan-service.js. The chosen tenure auto-fills the
   admin's offer-terms Term field, so the amortized repayment schedule
   (8%/yr model, unchanged per owner) is computed from the member's

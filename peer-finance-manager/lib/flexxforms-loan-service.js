@@ -40,6 +40,8 @@ const LOAN_FIELD_LABELS = {
     "Months",
     "Tenure",
     "Loan Tenure",
+    "Desired Tenure (Months)",
+    "Desired Tenure",
     "Tenure (Months)",
     "Tenure Months",
     "Repayment Tenure",
