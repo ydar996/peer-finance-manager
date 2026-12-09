@@ -119,29 +119,79 @@ function sumRepaymentsReceivedInMonth(memberId, year, month) {
   return round2(row.total || 0);
 }
 
-function sumInstallmentRepaymentsDueInMonth(year, month) {
+function getActiveBankLots() {
+  if (!hasBankLoanLedger()) return [];
+  return getAllBankLoanLots({ status: "active" }).filter(
+    (lot) => lot.outstanding > 0.005
+  );
+}
+
+// An app-approved loan is tracked twice once disbursed: the bank disbursement
+// transaction becomes a bank-ledger lot, and the approved schedule is written to
+// loan_installments. The bank lot is authoritative (it merges the approved terms
+// and observes real repayments), so its loans must be excluded from the
+// installment side to avoid double-counting.
+function bankTrackedLoanIds(db, lots) {
+  const disbursementIds = new Set(
+    (lots || [])
+      .map((lot) => Number(lot.disbursementId))
+      .filter((id) => id > 0)
+  );
+  if (!disbursementIds.size) return new Set();
+  let rows;
+  try {
+    rows = db
+      .prepare(
+        `SELECT loan_id AS loanId, disbursement_tx_id AS txId
+         FROM flexxforms_applications
+         WHERE loan_id IS NOT NULL
+           AND disbursement_tx_id IS NOT NULL
+           AND disbursement_tx_id != 0`
+      )
+      .all();
+  } catch (_) {
+    return new Set();
+  }
+  return new Set(
+    rows
+      .filter((row) => disbursementIds.has(Number(row.txId)))
+      .map((row) => Number(row.loanId))
+  );
+}
+
+function sumInstallmentRepaymentsDueInMonth(year, month, excludeLoanIds = new Set()) {
   const { start, end } = monthBounds(year, month);
   const db = getDb();
-  const row = db
+  const rows = db
     .prepare(
-      `SELECT COALESCE(SUM(i.total_due - i.paid_amount), 0) AS total
+      `SELECT i.loan_id AS loanId,
+              l.borrower_id AS memberId,
+              SUM(i.total_due - i.paid_amount) AS still_due
        FROM loan_installments i
        JOIN loans l ON l.id = i.loan_id
        WHERE l.status = 'active'
          AND i.paid_amount < i.total_due
          AND i.due_date >= ?
-         AND i.due_date <= ?`
+         AND i.due_date <= ?
+       GROUP BY i.loan_id`
     )
-    .get(start, end);
-  return round2(row.total || 0);
+    .all(start, end);
+  let total = 0;
+  const borrowerIds = new Set();
+  for (const row of rows) {
+    if (excludeLoanIds.has(Number(row.loanId))) continue;
+    if (row.still_due <= 0.005) continue;
+    total += row.still_due;
+    borrowerIds.add(Number(row.memberId));
+  }
+  return { total: round2(total), borrowerIds };
 }
 
-function sumBankLedgerRepaymentsDueInMonth(year, month) {
-  if (!hasBankLoanLedger()) return { total: 0, borrowersStillDue: 0 };
-
-  const lots = getAllBankLoanLots({ status: "active" }).filter(
-    (lot) => lot.outstanding > 0.005
-  );
+function sumBankLedgerRepaymentsDueInMonth(year, month, lots) {
+  if (!Array.isArray(lots)) {
+    if (!hasBankLoanLedger()) return { total: 0, borrowerIds: new Set() };
+    lots = getActiveBankLots();
+  }
   const expectedByMember = new Map();
 
   for (const lot of lots) {
@@ -154,31 +204,35 @@ function sumBankLedgerRepaymentsDueInMonth(year, month) {
   }
 
   let total = 0;
-  let borrowersStillDue = 0;
+  const borrowerIds = new Set();
   for (const [memberId, expectedTotal] of expectedByMember) {
     const received = sumRepaymentsReceivedInMonth(memberId, year, month);
     const shortfall = round2(Math.max(0, expectedTotal - received));
     if (shortfall > 0) {
       total += shortfall;
-      borrowersStillDue += 1;
+      borrowerIds.add(Number(memberId));
     }
   }
 
-  return { total: round2(total), borrowersStillDue };
+  return { total: round2(total), borrowerIds };
 }
 
 function getOutstandingLoanRepaymentsDueInMonth(asOf = new Date()) {
   const { year, month } = calendarParts(asOf);
-  const fromInstallments = sumInstallmentRepaymentsDueInMonth(year, month);
-  const bank = sumBankLedgerRepaymentsDueInMonth(year, month);
+  const db = getDb();
+  const lots = getActiveBankLots();
+  const tracked = bankTrackedLoanIds(db, lots);
+  const installments = sumInstallmentRepaymentsDueInMonth(year, month, tracked);
+  const bank = sumBankLedgerRepaymentsDueInMonth(year, month, lots);
+  const borrowersStillDue = new Set([...installments.borrowerIds, ...bank.borrowerIds]);
   return {
     year,
     month,
     monthLabel: formatMonthYearLabel(year, month),
-    total: round2(fromInstallments + bank.total),
-    fromInstallments,
+    total: round2(installments.total + bank.total),
+    fromInstallments: installments.total,
     fromBankLedger: bank.total,
-    borrowersStillDue: bank.borrowersStillDue,
+    borrowersStillDue: borrowersStillDue.size,
   };
 }
 
@@ -289,9 +343,13 @@ function getLoanRepaymentsDueDetail(asOf = new Date()) {
     });
   }
 
+  const lots = getActiveBankLots();
+  const tracked = bankTrackedLoanIds(db, lots);
+
   const installmentRows = db
     .prepare(
-      `SELECT l.borrower_id AS member_id,
+      `SELECT i.loan_id AS loan_id,
+              l.borrower_id AS member_id,
               SUM(i.total_due) AS expected,
               SUM(i.paid_amount) AS received,
               SUM(i.total_due - i.paid_amount) AS still_due
@@ -301,19 +359,17 @@ function getLoanRepaymentsDueDetail(asOf = new Date()) {
          AND i.paid_amount < i.total_due
          AND i.due_date >= ?
          AND i.due_date <= ?
-       GROUP BY l.borrower_id
+       GROUP BY i.loan_id
        HAVING still_due > 0.005`
     )
     .all(start, end);
 
   for (const row of installmentRows) {
+    if (tracked.has(Number(row.loan_id))) continue;
     addAmounts(row.member_id, row.expected, row.received, row.still_due);
   }
 
-  if (hasBankLoanLedger()) {
-    const lots = getAllBankLoanLots({ status: "active" }).filter(
-      (lot) => lot.outstanding > 0.005
-    );
+  if (lots.length) {
     const expectedByMember = new Map();
     for (const lot of lots) {
       const expected = expectedRepaymentForLotInMonth(lot, year, month);
