@@ -175,6 +175,28 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-09** - **Doc preview $-backreference bug + Cooperative address/phone config.**
+  1. SUBSTITUTE BUG (owner-reported 'principal shows 1,000'):
+     substituteDocInlineFields (lib/flexxforms-service.js) passed the
+     display text inside a String.replace() REPLACEMENT STRING, so '$'
+     sequences were interpreted as backreferences. '$11,000' -> '$1'
+     resolved to capture group 1 (the field's opening <span>) leaving
+     a nested duplicate span displaying '1,000'. Amounts like $650.54
+     survived only because $6/$3 are not valid groups. Fix: use a
+     replacement FUNCTION (no $ interpretation). Affects the doc
+     preview only; issued field values are stored data.
+  2. COOPERATIVE ADDRESS/PHONE: new org columns doc_lender_address1/2,
+     doc_lender_city/state/zip, doc_lender_phone; new inputs on the
+     Forms & Documents settings form (saved via PUT
+     /api/flexxforms/settings). buildLoanDocLabelValues now fills
+     lender_s_address/lender_address and lender_s_phone/lender_phone
+     slugs as structured address/phone objects. Set for 'assurance':
+     8641 Lake Murray Blvd, Unit 15, San Diego, CA 92119,
+     619-482-2722. Previously these fields were intentionally
+     (blank)-ed for signers to complete.
+  3. NOTE: autoIssueLoanDocs confirmed OFF for 'assurance' (owner
+     decision: review documents before any are issued/sent).
+
 - **2026-12-08** - **Doc prefill correctness pass (owner-reported).**
   Four fixes in buildLoanDocLabelValues (lib/flexxforms-service.js):
   1. RATE UNIT: loans store annual_rate as a fraction (0.08). The doc's

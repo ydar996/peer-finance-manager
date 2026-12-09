@@ -83,6 +83,12 @@ function ensureFlexxFormsSchema(db) {
   add(`ADD COLUMN loan_docs_auto_issue INTEGER NOT NULL DEFAULT 0`);
   add(`ADD COLUMN doc_venue_county TEXT`);
   add(`ADD COLUMN doc_venue_state TEXT`);
+  add(`ADD COLUMN doc_lender_address1 TEXT`);
+  add(`ADD COLUMN doc_lender_address2 TEXT`);
+  add(`ADD COLUMN doc_lender_city TEXT`);
+  add(`ADD COLUMN doc_lender_state TEXT`);
+  add(`ADD COLUMN doc_lender_zip TEXT`);
+  add(`ADD COLUMN doc_lender_phone TEXT`);
 }
 
 function ensureLoanDocumentSchema(db) {
@@ -156,6 +162,12 @@ function mapFlexxFormsRow(row) {
     autoIssueLoanDocs: Number(row.loan_docs_auto_issue) === 1,
     docVenueCounty: row.doc_venue_county || null,
     docVenueState: row.doc_venue_state || null,
+    docLenderAddress1: row.doc_lender_address1 || null,
+    docLenderAddress2: row.doc_lender_address2 || null,
+    docLenderCity: row.doc_lender_city || null,
+    docLenderState: row.doc_lender_state || null,
+    docLenderZip: row.doc_lender_zip || null,
+    docLenderPhone: row.doc_lender_phone || null,
   };
 }
 
@@ -169,7 +181,9 @@ function getOrganizationFlexxForms(slug) {
               flexxforms_admin_email, membership_form_id, loan_form_id,
               guarantor_master_doc_id, borrower_master_doc_id, flexxforms_temp_password,
               flexxforms_provision_error, flexxforms_provisioned_at, loan_docs_auto_issue,
-              doc_venue_county, doc_venue_state
+              doc_venue_county, doc_venue_state,
+              doc_lender_address1, doc_lender_address2, doc_lender_city,
+              doc_lender_state, doc_lender_zip, doc_lender_phone
        FROM organizations WHERE slug = ?`
     )
     .get(normalized);
@@ -197,6 +211,12 @@ function updateOrganizationFlexxForms(slug, fields) {
     autoIssueLoanDocs: "loan_docs_auto_issue",
     docVenueCounty: "doc_venue_county",
     docVenueState: "doc_venue_state",
+    docLenderAddress1: "doc_lender_address1",
+    docLenderAddress2: "doc_lender_address2",
+    docLenderCity: "doc_lender_city",
+    docLenderState: "doc_lender_state",
+    docLenderZip: "doc_lender_zip",
+    docLenderPhone: "doc_lender_phone",
   };
 
   const sets = [];
@@ -262,6 +282,12 @@ function getFlexxFormsAdminView(slug, { consumeTempPassword = false, sessionUser
     autoIssueLoanDocs: ff.autoIssueLoanDocs === true,
     docVenueCounty: ff.docVenueCounty || null,
     docVenueState: ff.docVenueState || null,
+    docLenderAddress1: ff.docLenderAddress1 || null,
+    docLenderAddress2: ff.docLenderAddress2 || null,
+    docLenderCity: ff.docLenderCity || null,
+    docLenderState: ff.docLenderState || null,
+    docLenderZip: ff.docLenderZip || null,
+    docLenderPhone: ff.docLenderPhone || null,
     loginUrl: FLEXXFORMS_LOGIN_URL,
     embedBaseUrl: FLEXXFORMS_EMBED_BASE,
     membershipEmbedUrl: buildFlexxFormsEmbedUrl(ff.membershipFormId),
@@ -764,6 +790,14 @@ function buildLoanDocLabelValues({ loan, borrower, guarantor, slug }) {
   put(["guarantor_s_email", "guarantors_email", "guarantor_email"], guarantor?.email || null);
   put(["lender_s_name", "lenders_name", "lender_name"], org?.name || null);
   put(["lender_s_email", "lenders_email", "lender_email"], orgEmail);
+  put(["lender_s_address", "lenders_address", "lender_address"], addrObj({
+    address1: ff.docLenderAddress1,
+    address2: ff.docLenderAddress2,
+    city: ff.docLenderCity,
+    state: ff.docLenderState,
+    postalCode: ff.docLenderZip,
+  }));
+  put(["lender_s_phone", "lenders_phone", "lender_phone"], phoneObj({ phone: ff.docLenderPhone }));
   put(
     ["borrowed_amount", "amount_to_borrow", "amount_requested", "loan_amount", "principal"],
     loan.principal
@@ -929,12 +963,13 @@ function substituteDocInlineFields(html, fieldValues, typeById) {
       "g"
     );
     if (value == null || value === "") {
-      out = out.replace(re, `$1<span class="ff-doc-empty">(blank)</span>$2`);
+      out = out.replace(re, (_m, open, close) => `${open}<span class="ff-doc-empty">(blank)</span>${close}`);
       continue;
     }
     const display = displayDocValue(typeById?.get(fid), value);
     if (display == null || display === "") continue;
-    out = out.replace(re, `$1<span class="ff-doc-fill">${escapeDocHtml(display)}</span>$2`);
+    const fill = `<span class="ff-doc-fill">${escapeDocHtml(display)}</span>`;
+    out = out.replace(re, (_m, open, close) => `${open}${fill}${close}`);
   }
   return out;
 }
@@ -1118,6 +1153,12 @@ function saveFormDocumentIds(slug, ids = {}) {
     "borrowerMasterDocId",
     "docVenueCounty",
     "docVenueState",
+    "docLenderAddress1",
+    "docLenderAddress2",
+    "docLenderCity",
+    "docLenderState",
+    "docLenderZip",
+    "docLenderPhone",
   ]) {
     if (ids[key] !== undefined) {
       const value = String(ids[key] || "").trim();
