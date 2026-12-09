@@ -12237,7 +12237,7 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
     return candidates[0].id;
   };
   const guarantorOptions = (selectedId) =>
-    `<option value="">Not Needed / Unmatched</option>` +
+    `<option value="">Not Needed/Unmatched</option>` +
     members
       .map(
         (m) =>
