@@ -175,6 +175,25 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Fuzzy member-name matching for guarantors and applicants.**
+  OWNER REQUEST: guarantor names typed on the loan form rarely match the
+  directory exactly (reversed order, nicknames, middle names, typos).
+  findMemberByName now falls back to token-based fuzzy matching after
+  exact match: each input token scores against member-name tokens
+  (exact 1.0, substring/nickname containment >=3 chars 0.8 - e.g. Bola
+  inside Abolanle, edit-distance-1 typo 0.6); a candidate needs >=60% of
+  input tokens matched and at least 2 matched tokens, and the winner
+  must beat the runner-up by >0.4 or it returns no match (admin picks
+  manually via the select - no wrong guesses). Verified against the
+  Assurance directory: 'Bola Mutiu' -> Mutiu Abolanle Saliu, 'Tolani
+  Adedayo' -> Kamoru Adedayo Tolani, 'Bola Mutio'/'Tolan Adedayo' typos
+  match, 'Gbanju Patt Aruwayo-Obe' extra middle name matches, 'Random
+  Person' -> no match. Same matcher ported to app.js matchMemberId so
+  Guarantor 1/2 selects prefill. Applies to borrower auto-link too.
+  With selects prefilled, Preview Schedule runs the deposit coverage
+  compute immediately. Files: lib/flexxforms-loan-service.js,
+  public/app.js, USER-GUIDE.md.
+
 - **2026-12-08** - **Offer-terms form spacing.** The expanded offer
   terms form (ff-loan-approve-entry) now has margin-top/padding-top
   16px and a subtle top border so the card action buttons no longer
