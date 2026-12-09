@@ -619,12 +619,165 @@ function getLoanRowForDocs(loanId) {
   const row = db
     .prepare(
       `SELECT id, borrower_id AS borrowerId, guarantor1_id AS guarantor1Id,
-              guarantor2_id AS guarantor2Id
+              guarantor2_id AS guarantor2Id, principal, annual_rate AS annualRate,
+              term_months AS termMonths, start_date AS startDate
        FROM loans WHERE id = ?`
     )
     .get(Number(loanId));
   if (!row) return null;
-  return { id: row.id, borrowerId: row.borrowerId, guarantor1Id: row.guarantor1Id, guarantor2Id: row.guarantor2Id };
+  return {
+    id: row.id,
+    borrowerId: row.borrowerId,
+    guarantor1Id: row.guarantor1Id,
+    guarantor2Id: row.guarantor2Id,
+    principal: row.principal != null ? Number(row.principal) : null,
+    annualRate: row.annualRate != null ? Number(row.annualRate) : null,
+    termMonths: row.termMonths != null ? Number(row.termMonths) : null,
+    startDate: row.startDate || null,
+  };
+}
+
+function memberProfileDetails(memberId) {
+  const id = Number(memberId);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT mp.first_name AS firstName, mp.last_name AS lastName,
+              mp.email AS email, mp.phone AS phone,
+              mp.address_line1 AS address1, mp.address_line2 AS address2,
+              mp.city AS city, mp.state AS state, mp.postal_code AS postalCode,
+              mp.country AS country
+       FROM member_profiles mp WHERE mp.member_id = ?`
+    )
+    .get(id);
+  return row || null;
+}
+
+function docDateIso(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 10);
+}
+
+function amortizedMonthlyPayment(principal, annualRatePercent, termMonths) {
+  const p = Number(principal) || 0;
+  const n = Math.max(1, Number(termMonths) || 12);
+  const r = (Number(annualRatePercent) || 0) / 100 / 12;
+  if (!p) return null;
+  const payment =
+    r === 0 ? p / n : (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  return Math.round(payment * 100) / 100;
+}
+
+function firstRepaymentDate(startDate) {
+  const d = startDate ? new Date(startDate) : new Date();
+  if (Number.isNaN(d.getTime())) return null;
+  d.setDate(d.getDate() + 30);
+  return d.toISOString().slice(0, 10);
+}
+
+function docLabelSlug(label) {
+  return String(label || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/** Semantic values keyed by label slug variants (matches FlexxForms slugKey). */
+function buildLoanDocLabelValues({ loan, borrower, guarantor, slug }) {
+  const borrowerProfile = memberProfileDetails(loan.borrowerId) || {};
+  const guarantorProfile = guarantor ? memberProfileDetails(guarantor.memberId) || {} : {};
+  const address = (p) =>
+    [p.address1, p.address2, p.city, p.state, p.postalCode]
+      .map((s) => String(s || "").trim())
+      .filter(Boolean)
+      .join(", ");
+  const org = slug ? getOrganization(slug) : null;
+  const monthlyPayment = amortizedMonthlyPayment(loan.principal, loan.annualRate, loan.termMonths);
+  const firstDue = firstRepaymentDate(loan.startDate);
+  const today = new Date().toISOString().slice(0, 10);
+  const borrowerAddr = address(borrowerProfile) || null;
+  const borrowerPhone = borrowerProfile.phone || null;
+  const borrowerEmail = borrower?.email || borrowerProfile.email || null;
+  const guarantorAddr = guarantor ? address(guarantorProfile) || null : null;
+  const guarantorPhone = guarantor ? guarantorProfile.phone || null : null;
+  const orgEmail = org?.adminEmail || org?.admin_email || null;
+  const spread = (...vals) => vals.find((v) => v != null && v !== "") ?? null;
+  const values = {};
+  const put = (slugs, value) => {
+    if (value == null || value === "") return;
+    for (const s of slugs) values[s] = value;
+  };
+  const name = spread(borrower?.name);
+  const gname = spread(guarantor?.name);
+  put(["borrower_s_name", "borrowers_name", "borrower_name", "applicant_name"], name);
+  put(["borrower_s_address", "borrowers_address", "borrower_address"], borrowerAddr);
+  put(["borrower_s_phone", "borrowers_phone", "borrower_phone"], borrowerPhone);
+  put(["borrower_s_email", "borrowers_email", "borrower_email"], borrowerEmail);
+  put(["guarantor_s_name", "guarantors_name", "guarantor_name"], gname);
+  put(["guarantor_s_address", "guarantors_address", "guarantor_address"], guarantorAddr);
+  put(["guarantor_s_phone", "guarantors_phone", "guarantor_phone"], guarantorPhone);
+  put(["guarantor_s_email", "guarantors_email", "guarantor_email"], guarantor?.email || null);
+  put(["lender_s_name", "lenders_name", "lender_name"], org?.name || null);
+  put(["lender_s_email", "lenders_email", "lender_email"], orgEmail);
+  put(
+    ["borrowed_amount", "amount_to_borrow", "amount_requested", "guarantors_amount", "guarantor_s_amount", "loan_amount", "principal"],
+    loan.principal
+  );
+  put(["annual_rate", "interest_rate", "rate"], loan.annualRate);
+  put(["total_installments", "number_of_installments"], loan.termMonths);
+  put(["installment_amount", "monthly_payment"], monthlyPayment);
+  put(["disbursement_date"], docDateIso(loan.startDate));
+  put(["repayment_commencement_date", "first_repayment_date"], docDateIso(firstDue));
+  put(["effective_date"], docDateIso(loan.startDate || today));
+  put(["date"], docDateIso(today));
+  put(["county"], borrowerProfile.city || null);
+  put(["state"], borrowerProfile.state || null);
+  return values;
+}
+
+const DOC_FIELD_ID_CACHE = new Map();
+const DOC_FIELD_ID_TTL_MS = 10 * 60 * 1000;
+
+/** Fetch master doc blocks and resolve label-slug values to real field ids. */
+async function resolveDocFieldValues(apiKey, masterDocId, valuesByLabel) {
+  if (!Object.keys(valuesByLabel).length) return {};
+  let blocks = DOC_FIELD_ID_CACHE.get(masterDocId)?.blocks;
+  const cachedAt = DOC_FIELD_ID_CACHE.get(masterDocId)?.at || 0;
+  if (!blocks || Date.now() - cachedAt > DOC_FIELD_ID_TTL_MS) {
+    const doc = await flexxformsFetch(
+      `/integrations/documents/${encodeURIComponent(masterDocId)}`,
+      { apiKey }
+    );
+    blocks = doc?.blocks || doc?.document?.blocks || [];
+    DOC_FIELD_ID_CACHE.set(masterDocId, { blocks, at: Date.now() });
+  }
+  const idsBySlug = new Map();
+  const push = (slug, fid) => {
+    if (!slug || !fid) return;
+    if (!idsBySlug.has(slug)) idsBySlug.set(slug, []);
+    if (!idsBySlug.get(slug).includes(fid)) idsBySlug.get(slug).push(fid);
+  };
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    if (!b) continue;
+    if (b.type === "signature" || b.type === "signature_row" || b.type === "page_initials") {
+      continue;
+    }
+    if ((b.type === "doc_field" || b.type === "form_field") && b.id) {
+      push(docLabelSlug(b.label || b.field?.label || b.preset || b.caption), b.id);
+    }
+    for (const [fid, f] of Object.entries(b.inlineFields || {})) {
+      push(docLabelSlug(f?.label || fid), fid);
+    }
+  }
+  const out = {};
+  for (const [slug, value] of Object.entries(valuesByLabel)) {
+    for (const fid of idsBySlug.get(slug) || []) out[fid] = value;
+  }
+  return out;
 }
 
 function computeLoanSigningState(slug, loanId) {
@@ -716,15 +869,14 @@ function getLoanDocuments(loanId, slug = null) {
 
 function buildDocSigners({ purpose, loan, slug, sessionUser, guarantorMemberId }) {
   const signers = [];
-  if (purpose === "borrower") {
-    const borrower = memberSignerInfo(loan.borrowerId);
-    signers.push({
-      role: "Borrower",
-      name: borrower?.name || "Borrower",
-      email: borrower?.email || "",
-      memberId: borrower?.memberId ?? loan.borrowerId ?? null,
-    });
-  } else {
+  const borrower = memberSignerInfo(loan.borrowerId);
+  signers.push({
+    role: "Borrower",
+    name: borrower?.name || "Borrower",
+    email: borrower?.email || "",
+    memberId: borrower?.memberId ?? loan.borrowerId ?? null,
+  });
+  if (purpose === "guarantor") {
     const guarantor = memberSignerInfo(guarantorMemberId);
     signers.push({
       role: "Guarantor",
@@ -734,7 +886,7 @@ function buildDocSigners({ purpose, loan, slug, sessionUser, guarantorMemberId }
     });
   }
   const exco = excoSignerInfo(slug, sessionUser);
-  signers.push({ role: exco.label, name: exco.name, email: exco.email });
+  signers.push({ role: "Lender", name: exco.name, email: exco.email });
   return signers;
 }
 
@@ -765,12 +917,24 @@ async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMe
   }
   const signers = buildDocSigners({ purpose, loan, slug, sessionUser, guarantorMemberId });
   const guarantor = purpose === "guarantor" ? memberSignerInfo(guarantorMemberId) : null;
+  const borrower = memberSignerInfo(loan.borrowerId);
+  let fieldValues = {};
+  try {
+    fieldValues = await resolveDocFieldValues(
+      ff.apiKey,
+      masterId,
+      buildLoanDocLabelValues({ loan, borrower, guarantor, slug })
+    );
+  } catch (err) {
+    console.error("[loan-docs] field prefill lookup failed:", err.message);
+  }
   const data = await flexxformsFetch("/integrations/documents", {
     method: "POST",
     apiKey: ff.apiKey,
     body: {
       sourceDocumentId: masterId,
       signers,
+      fieldValues,
       metadata: {
         cooperativeId: slug,
         loanId: String(loan.id),
@@ -790,6 +954,7 @@ async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMe
   }
   const storedSigners = signerUrls.map((s, i) => ({
     ...s,
+    name: s?.name || signers[i]?.name || null,
     memberId: signers[i]?.memberId ?? s.memberId ?? null,
   }));
   const iframeUrl = embedUrl || signUrl || null;
@@ -819,6 +984,26 @@ async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMe
     JSON.stringify(storedSigners)
   );
   syncLoanDocumentLegacyColumns(db, loan.id);
+  const { notifyLoanDocumentSigner } = require("./loan-application-notify");
+  const documentName =
+    purpose === "guarantor"
+      ? "Personal Loan Guaranty Agreement"
+      : "Personal Loan Agreement";
+  for (const s of storedSigners) {
+    if (!s?.memberId || !s?.signingUrl) continue;
+    try {
+      await notifyLoanDocumentSigner({
+        memberId: s.memberId,
+        signerName: s.name,
+        borrowerName: borrower?.name,
+        documentName,
+        signingUrl: s.signingUrl,
+        dedupeKey: `loan-doc:${documentId}:${s.memberId}`,
+      });
+    } catch (err) {
+      console.error("[loan-docs] signer notice failed:", err.message);
+    }
+  }
   return { documentId, signUrl: signUrl || signerUrls[0]?.signingUrl || null, embedUrl: iframeUrl, signers: signerUrls };
 }
 

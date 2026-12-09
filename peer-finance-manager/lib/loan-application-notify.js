@@ -131,67 +131,61 @@ async function sendLoanApplicationNotice({
       text: message.text,
     },
   });
-  let status = portal?.created ? "sent" : "skipped";
-  let errorMessage = portal?.created ? null : portal?.reason || portal?.error || null;
   const { memberEmailNotificationsEnabled } = require("./member-email-gate");
   const memberEmailOn = memberEmailNotificationsEnabled();
-  if (email && memberEmailOn && isEmailConfigured()) {
+  const record = (status, errorMessage) => {
     try {
-      const result = await sendEmail({
-        to: email,
+      recordDeliveryBatch({
+        triggerType,
+        dedupeKey,
         subject: message.subject,
-        text: message.text,
-        html: message.html,
+        deliveries: [
+          {
+            memberId,
+            memberName: contact.memberName || "Member",
+            email: email || "none",
+            subject: message.subject,
+            bodyText: message.text,
+            bodyHtml: message.html,
+            status,
+            errorMessage,
+          },
+        ],
       });
-      if (result?.sent) {
-        status = "sent";
-        errorMessage = portal?.created ? null : errorMessage;
-      } else if (!portal?.created) {
-        status = "skipped";
-        errorMessage = result?.reason || "not_sent";
-      } else {
-        errorMessage = result?.reason || "portal_only";
-      }
-    } catch (err) {
-      if (!portal?.created) {
-        status = "failed";
-        errorMessage = err.message;
-      } else {
-        errorMessage = err.message;
-      }
+    } catch (_) {
+      /* audit is best-effort */
     }
-  } else if (portal?.created) {
-    errorMessage = email
-      ? `portal_only:${!memberEmailOn ? "member_email_disabled" : "not_configured"}`
-      : "portal_only";
-  } else if (!email) {
-    errorMessage = "no_email";
-  } else {
-    errorMessage = !memberEmailOn ? "member_email_disabled" : "not_configured";
-  }
+  };
 
-  try {
-    recordDeliveryBatch({
-      triggerType,
-      dedupeKey,
+  if (email && memberEmailOn && isEmailConfigured()) {
+    // Fire-and-forget: the portal notice is already posted, so respond now and
+    // let SMTP/relay delivery (plus the audit write) finish in the background.
+    sendEmail({
+      to: email,
       subject: message.subject,
-      deliveries: [
-        {
-          memberId,
-          memberName: contact.memberName || "Member",
-          email: email || "none",
-          subject: message.subject,
-          bodyText: message.text,
-          bodyHtml: message.html,
-          status,
-          errorMessage,
-        },
-      ],
-    });
-  } catch (_) {
-    /* audit is best-effort */
+      text: message.text,
+      html: message.html,
+    })
+      .then((result) => {
+        if (result?.sent) record("sent", null);
+        else if (portal?.created) record("sent", result?.reason || "portal_only");
+        else record("skipped", result?.reason || "not_sent");
+      })
+      .catch((err) => record(portal?.created ? "sent" : "failed", err.message));
+    return { portalPosted: Boolean(portal?.created), emailStatus: "queued" };
   }
 
+  const status = portal?.created ? "sent" : "skipped";
+  const errorMessage = portal?.created
+    ? email
+      ? `portal_only:${!memberEmailOn ? "member_email_disabled" : "not_configured"}`
+      : "portal_only"
+    : !email
+      ? "no_email"
+      : !memberEmailOn
+        ? "member_email_disabled"
+        : "not_configured";
+  record(status, errorMessage);
   return { portalPosted: Boolean(portal?.created), emailStatus: status };
 }
 
@@ -219,6 +213,42 @@ async function notifyLoanTermsOffered({ memberId, terms, applicationId }) {
       terms,
     }),
     dedupeKey: `loan-terms:${applicationId}:${terms.offeredAt || Date.now()}`,
+  });
+}
+
+async function notifyLoanDocumentSigner({
+  memberId,
+  signerName,
+  borrowerName,
+  documentName,
+  signingUrl,
+  dedupeKey,
+}) {
+  const contact = lookupMemberContact(memberId);
+  const branding = organizationBranding();
+  const name = signerName || contact?.memberName || "Member";
+  const { escapeHtml } = require("./markdown-lite");
+  const portalHtml = [
+    `<p>${escapeHtml(name)},</p>`,
+    `<p>A <strong>${escapeHtml(documentName)}</strong> for ${escapeHtml(
+      borrowerName || "the borrower"
+    )}'s loan needs your signature.</p>`,
+    `<p><a href="${escapeHtml(signingUrl)}">Open Your Signing Link</a> (secure, no FlexxForms account needed)</p>`,
+  ].join("");
+  const message = renderAutomatedEmail("loan_signature_request", {
+    memberName: name,
+    orgName: branding.name,
+    documentName,
+    borrowerName: borrowerName || "the borrower",
+    signingUrl,
+    portalUrl: branding.portalUrl,
+  });
+  return sendLoanApplicationNotice({
+    triggerType: "loan_signature_request",
+    memberId,
+    message,
+    portalHtml,
+    dedupeKey,
   });
 }
 
@@ -414,6 +444,7 @@ module.exports = {
   buildPortalApprovedHtml,
   buildPortalDisbursedHtml,
   notifyLoanTermsOffered,
+  notifyLoanDocumentSigner,
   notifyLoanApplicationApproved,
   notifyLoanDisbursed,
   notifyImportedLoanDisbursements,

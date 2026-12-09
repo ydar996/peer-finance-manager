@@ -175,6 +175,38 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Loan signature docs: prefill, signer delivery, faster notices.**
+  OWNER REQUEST: (a) member did not receive terms email immediately -
+  sendLoanApplicationNotice now posts the portal notice synchronously
+  and sends the email fire-and-forget (audit row writes when the send
+  resolves); email-service caches a pooled nodemailer transport
+  (pool:true, 3 connections) instead of re-handshaking SMTP per send.
+  (b) Guarantor/borrower signing docs now auto-send with prefilled
+  fields: issueLoanDocument passes fieldValues resolved at issuance
+  time - GET /integrations/documents/:id returns master blocks,
+  buildLoanDocLabelValues maps semantic values (borrower/guarantor/
+  lender names, addresses, phones, emails, principal, annual rate,
+  installments, installment amount, dates, county/state) to label
+  slugs, resolveDocFieldValues maps slugs to real field ids including
+  table/rich_text inline fields the label mapper skips (10-min cache).
+  Verified against both masters: 15 fields fill on the Guaranty, 18 on
+  the Agreement. (c) buildDocSigners now includes all three roles
+  (Borrower + Guarantor + Lender for exco) so signature_row blocks
+  assign to the right signer - previously 'Lender'/'Borrower' blocks
+  fell back to signers[0]. (d) New loan_signature_request automated
+  email + portal notice: each member signer gets their personal
+  signingUrl on issue (dedupeKey loan-doc:<docId>:<memberId>); exco
+  signer sees links in the admin Loans view. Masters flagged in
+  FlexxForms DB (isFlexxFormsMaster=true on ca969f91 + 32f25979) so
+  they appear in the Forms & Documents catalog picker - this was why
+  the owner saw no linked document. CONFIG NEEDED: paste Guarantor
+  Master Document Id ca969f91-2e56-42de-8ecb-6dc35f9434f6, Borrower
+  Master Document Id 32f25979-3125-4fef-8884-c6ccd88e9c2d, and enable
+  Auto-Issue on Approval (docs issue at approval, when the loans row
+  exists; disbursement stays blocked until all signed).
+  Files: lib/email-service.js, lib/loan-application-notify.js,
+  lib/flexxforms-service.js, lib/automated-message-service.js.
+
 - **2026-12-08** - **Compound-name parsing for guarantors on loan forms.**
   FlexxForms name fields store each name part as its own answer row
   (e.g. 'Guarantor 1 (Name) - First name') with no parent row, and the

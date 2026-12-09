@@ -192,6 +192,33 @@ const CATALOG = [
     },
   },
   {
+    id: "loan_signature_request",
+    title: "Loan Document Signature Request",
+    description:
+      "Sent to each member signer when a loan agreement or guaranty document is issued for signing. Includes the member's personal signing link.",
+    placeholders: [
+      { token: "memberName", meaning: "Signer name" },
+      { token: "orgName", meaning: "Cooperative name" },
+      { token: "documentName", meaning: "Document to sign" },
+      { token: "borrowerName", meaning: "Borrower the loan belongs to" },
+      { token: "signingUrl", meaning: "Secure signing link for this signer" },
+      { token: "portalUrl", meaning: "Member portal sign-in link" },
+    ],
+    defaultSubject: "{{orgName}}: Signature Needed: {{documentName}}",
+    defaultBody:
+      "Hello {{memberName}},\n\n" +
+      "A {{documentName}} for {{borrowerName}}'s loan needs your signature.\n\n" +
+      "Open your secure signing link to review and sign (no FlexxForms account needed):\n" +
+      "{{signingUrl}}\n\n" +
+      "You can also view this notice in the member portal:\n{{portalUrl}}",
+    sample: {
+      memberName: "Mutiu Saliu",
+      documentName: "Personal Loan Guaranty Agreement",
+      borrowerName: "Gbanju Aruwayo-Obe",
+      signingUrl: "https://flexxforms.netlify.app/integrations/embed/documents/abc123/sign?token=xyz",
+    },
+  },
+  {
     id: "loan_disbursed",
     title: "Loan Disbursed",
     description:
