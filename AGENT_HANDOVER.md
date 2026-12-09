@@ -176,17 +176,21 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 ## Changelog
 
 - **2026-12-04** - **Loan tenure field now drives repayment schedule.**
-  The FlexxForms loan application's new Tenure field (12/18/24 months)
-  is parsed into termMonths: LOAN_FIELD_LABELS gained tenure variants
-  (Desired Tenure (Months) [actual form label], Desired Tenure, Tenure,
-  Loan Tenure, Tenure (Months), Tenure Months, Repayment Tenure,
-  Repayment Period, Loan Duration, Duration (Months)) in
-  lib/flexxforms-loan-service.js. The chosen tenure auto-fills the
-  admin's offer-terms Term field, so the amortized repayment schedule
-  (8%/yr model, unchanged per owner) is computed from the member's
-  selection end-to-end: apply -> offer terms -> accept -> approve ->
-  loan booked with matching schedule. Verified: 300k at 8% yields
-  13,158 interest over 12mo vs 25,637 over 24mo. No math change.
+  The FlexxForms loan application's new Tenure field (label on the live
+  form: "Desired Tenure (Months)", a required dropdown) is parsed into
+  termMonths: LOAN_FIELD_LABELS gained tenure variants (Desired Tenure
+  (Months), Desired Tenure, Tenure, Loan Tenure, Tenure (Months),
+  Tenure Months, Repayment Tenure, Repayment Period, Loan Duration,
+  Duration (Months)) in lib/flexxforms-loan-service.js. The chosen
+  tenure auto-fills the admin's offer-terms Term field, so the
+  amortized repayment schedule (8%/yr model, unchanged per owner) is
+  computed from the member's selection end-to-end: apply -> offer
+  terms -> accept -> approve -> loan booked with matching schedule.
+  Verified: 300k at 8% yields 13,158 interest over 12mo vs 25,637 over
+  24mo. No math change. OWNER DECISION: the live form currently offers
+  only 12 and 18 months; a 24-month option is deferred pending a member
+  vote. When approved, just add "24" to the dropdown options in
+  FlexxForms - no PFM change needed (parser accepts any month count).
 
 - **2026-12-02** - **www live: HTTPS cert issued, redirects on.**
   GitHub Pages provisioned the Let's Encrypt cert for
