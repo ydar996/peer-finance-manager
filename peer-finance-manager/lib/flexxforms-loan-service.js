@@ -92,8 +92,40 @@ function answerText(row) {
       return [v.first, v.middle, v.last].filter(Boolean).join(" ").trim();
     }
     if (v.text) return String(v.text).trim();
+    if (v.amount != null) return String(v.amount).trim();
   }
   return String(v).trim();
+}
+
+function pickCompoundName(answers, prefixes) {
+  const sorted = prefixes
+    .map(normalizeLabel)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  const parts = { full: null, first: null, middle: null, last: null };
+  for (const row of answers || []) {
+    const label = normalizeLabel(row.label || row.fieldLabel || "");
+    if (!label) continue;
+    const text = answerText(row);
+    if (!text) continue;
+    for (const p of sorted) {
+      if (!label.startsWith(p)) continue;
+      const rest = label.slice(p.length);
+      if (rest === "" || rest === "name" || rest === "fullname") {
+        parts.full = parts.full || text;
+      } else if (rest === "firstname" || rest === "first") {
+        parts.first = parts.first || text;
+      } else if (rest === "middlename" || rest === "middle") {
+        parts.middle = parts.middle || text;
+      } else if (rest === "lastname" || rest === "last") {
+        parts.last = parts.last || text;
+      }
+      break;
+    }
+  }
+  if (parts.full) return parts.full;
+  const combined = [parts.first, parts.middle, parts.last].filter(Boolean).join(" ").trim();
+  return combined || null;
 }
 
 function pickAnswer(answers, labels) {
@@ -160,8 +192,22 @@ function parseFlexxFormsLoanPayload(payload) {
   const principal = parseMoney(get("principal"));
   const termMonths = parseMonths(get("termMonths"));
   const purpose = get("purpose");
-  const guarantor1Name = get("guarantor1Name");
-  const guarantor2Name = get("guarantor2Name");
+  const guarantor1Name =
+    get("guarantor1Name") ||
+    pickCompoundName(answers, [
+      "Guarantor 1 Name",
+      "Guarantor 1 (Name)",
+      "Guarantor 1",
+      "First Guarantor",
+    ]);
+  const guarantor2Name =
+    get("guarantor2Name") ||
+    pickCompoundName(answers, [
+      "Guarantor 2 Name",
+      "Guarantor 2 (Name)",
+      "Guarantor 2",
+      "Second Guarantor",
+    ]);
   const startDate = get("startDate");
   const notes = get("notes");
   const phone = get("phone");
