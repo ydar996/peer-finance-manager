@@ -843,7 +843,9 @@ function shapeDocValue(type, raw, locale) {
   if (type === "name") return typeof raw === "string" ? splitNameValue(raw) : raw;
   if (type === "amount") {
     const n = Number(raw);
-    return Number.isFinite(n) ? { amount: n, currency: locale?.currency || "USD" } : raw;
+    return Number.isFinite(n)
+      ? { amount: Math.round(n * 100) / 100, currency: locale?.currency || "USD" }
+      : raw;
   }
   if (type === "phone" && typeof raw === "string") {
     return { number: raw, phoneCode: locale?.phoneCode || "+1" };
@@ -889,7 +891,9 @@ function displayDocValue(type, value) {
   if (type === "amount") {
     const n = Number(value.amount);
     const cur = value.currency === "NGN" ? "₦" : value.currency === "USD" ? "$" : `${value.currency || ""} `;
-    return Number.isFinite(n) ? `${cur}${n.toLocaleString("en-US")}` : String(value.amount ?? "");
+    return Number.isFinite(n)
+      ? `${cur}${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+      : String(value.amount ?? "");
   }
   if (type === "address") {
     return [value.line1, value.line2, value.city, value.state, value.zip].filter(Boolean).join(", ");
