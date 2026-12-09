@@ -11495,8 +11495,7 @@ async function loadFlexxFormsApplications() {
       await refreshAdminAttentionBadges();
       return;
     }
-    list.innerHTML = apps
-      .map((a) => {
+    const renderMembershipApplicationCard = (a) => {
         const readiness = a.readiness || {};
         const feeLabel = readiness.membershipFeePaid ? "Paid" : "Not recorded";
         const extraAfterFee = Number(readiness.extraAfterFee ?? 0);
@@ -11551,8 +11550,19 @@ async function loadFlexxFormsApplications() {
           }
           <div class="flexxforms-application-actions">${approveBtn}${verifyBtn}${reprocessBtn}${disregardBtn}${viewBtn}${deleteBtn}</div>
         </article>`;
-      })
-      .join("");
+    };
+    const concludedMembershipStatuses = new Set(["deposits_verified", "approved", "rejected", "duplicate"]);
+    const activeApps = apps.filter((a) => !concludedMembershipStatuses.has(a.status));
+    const concludedApps = apps.filter((a) => concludedMembershipStatuses.has(a.status));
+    list.innerHTML =
+      (activeApps.length
+        ? activeApps.map(renderMembershipApplicationCard).join("")
+        : '<p class="hint">No Membership Applications Waiting for Review.</p>') +
+      (concludedApps.length
+        ? `<details class="ff-concluded-toggle"><summary>Concluded Applications (${concludedApps.length})</summary><div class="flexxforms-applications-list">${concludedApps
+            .map(renderMembershipApplicationCard)
+            .join("")}</div></details>`
+        : "");
     list.querySelectorAll(".ff-approve-application").forEach((btn) => {
       btn.addEventListener("click", () => approveFlexxFormsApplication(btn.dataset.id));
     });
@@ -11984,8 +11994,7 @@ async function loadFlexxFormsLoanApplications() {
         '<p class="hint">None yet. Assign a Loan Form Id, then members submit from Apply for a Loan on My Account.</p>';
       return;
     }
-    list.innerHTML = apps
-      .map((a) => {
+    const renderLoanApplicationCard = (a) => {
         const p = a.parsed || {};
         const terms = a.terms || null;
         const amount =
@@ -12087,8 +12096,19 @@ async function loadFlexxFormsLoanApplications() {
           <div class="flexxforms-application-actions">${offerBtn}${approveBtn}${rejectBtn}${viewLoanBtn}${deleteBtn}</div>
           <div class="ff-loan-approve-form hidden" data-approve-form="${a.id}"></div>
         </article>`;
-      })
-      .join("");
+    };
+    const concludedLoanStatuses = new Set(["approved", "rejected"]);
+    const activeApps = apps.filter((a) => !concludedLoanStatuses.has(a.status));
+    const concludedApps = apps.filter((a) => concludedLoanStatuses.has(a.status));
+    list.innerHTML =
+      (activeApps.length
+        ? activeApps.map(renderLoanApplicationCard).join("")
+        : '<p class="hint">No Loan Applications Waiting for Review.</p>') +
+      (concludedApps.length
+        ? `<details class="ff-concluded-toggle"><summary>Concluded Loan Applications (${concludedApps.length})</summary><div class="flexxforms-applications-list">${concludedApps
+            .map(renderLoanApplicationCard)
+            .join("")}</div></details>`
+        : "");
     list.querySelectorAll(".ff-open-loan-approve").forEach((btn) => {
       btn.addEventListener("click", () => openFlexxFormsLoanApproveForm(btn.dataset.id));
     });
