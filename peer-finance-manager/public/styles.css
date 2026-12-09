@@ -178,6 +178,16 @@ h1 { margin: 0 0 4px; font-size: 28px; }
   margin-top: 18px;
 }
 
+.ff-loan-approve-entry {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ff-loan-approve-entry > p.subtle {
+  margin-top: 0;
+}
+
 .ff-concluded-toggle {
   margin-top: 4px;
 }

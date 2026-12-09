@@ -175,6 +175,11 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Offer-terms form spacing.** The expanded offer
+  terms form (ff-loan-approve-entry) now has margin-top/padding-top
+  16px and a subtle top border so the card action buttons no longer
+  crowd its intro text.
+
 - **2026-12-08** - **Concluded applications collapse into on-demand history.**
   OWNER REQUEST: concluded applications were permanently displayed on
   Forms & Documents. Both lists now partition: loan applications keep
