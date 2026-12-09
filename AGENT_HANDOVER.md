@@ -175,6 +175,31 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-09** - **Guaranteed loans can now be offered terms; coverage check recorded.**
+  OWNER DECISION: a loan must not exceed the combined contributions
+  deposits of the borrower plus both guarantors (sum, replacing the old
+  min(borrower, guarantorPool) cap in loan-service.js maxLoanAmount).
+  buildOfferedTerms now resolves the two guarantors (admin overrides or
+  the names on the application), requires them when the amount exceeds
+  the borrower's contributions, verifies the combined pool covers the
+  principal, and stores a coverageCheck record (each party's deposits,
+  total, principal, verifiedAt/by) inside terms_json: the "slot" the
+  owner requested, shown as "Deposit Coverage Verified" in the terms
+  summary for admin and member, and carried through accept -> approve.
+  Approval prefers terms.guarantor1Id/2Id (verified at offer time) and
+  falls back to name resolution. Coverage math uses
+  getMemberDepositAccountBalance (the visible contributions balance)
+  consistently. app.js: offer-terms form gained Guarantor 1/2 selects
+  prefilled by name match from the application, and preview errors now
+  render inside the form (a 400 previously wrote only to the panel
+  status line, which looked like a dead button; that is why a real
+  member's above-contributions application appeared to do nothing).
+  Also fixed: answerText now coerces {firstName,lastName} objects so
+  guarantor names parse from raw submission data. Verified against the
+  local Assurance DB: unmatched names error clearly, 11k > 10,012
+  combined pool rejected with the math shown, 9k within pool succeeds
+  with guarantors resolved and schedule computed.
+
 - **2026-12-04** - **Loan tenure field now drives repayment schedule.**
   The FlexxForms loan application's new Tenure field (label on the live
   form: "Desired Tenure (Months)", a required dropdown) is parsed into

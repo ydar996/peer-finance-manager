@@ -12,6 +12,7 @@ const {
   loanCoveredByDeposits,
   isEligibleForLoan,
 } = require("./loan-service");
+const { getMemberDepositAccountBalance } = require("./balance-service");
 const { getLoanAnnualRate, normalizeAnnualRate } = require("./loan-policy-service");
 const { ACTIVE_DIRECTORY_SQL } = require("./membership-status-service");
 const {
@@ -84,6 +85,9 @@ function answerText(row) {
   if (typeof v === "string" || typeof v === "number") return String(v).trim();
   if (typeof v === "object") {
     if (v.fullName) return String(v.fullName).trim();
+    if (v.firstName || v.lastName) {
+      return [v.firstName, v.middleName, v.lastName].filter(Boolean).join(" ").trim();
+    }
     if (v.first || v.last) {
       return [v.first, v.middle, v.last].filter(Boolean).join(" ").trim();
     }
@@ -314,7 +318,29 @@ function presentTerms(terms) {
     rejectedByMemberId: terms.rejectedByMemberId || null,
     coveredByDeposits: Boolean(terms.coveredByDeposits),
     depositBalance: terms.depositBalance ?? null,
+    guarantor1Id: terms.guarantor1Id ?? null,
+    guarantor1Name: terms.guarantor1Name ?? null,
+    guarantor2Id: terms.guarantor2Id ?? null,
+    guarantor2Name: terms.guarantor2Name ?? null,
+    coverageCheck: terms.coverageCheck ?? null,
   };
+}
+
+function roundMoneyLocal(value) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+function memberDisplayName(memberId) {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS name
+       FROM members m
+       LEFT JOIN member_profiles mp ON mp.member_id = m.id
+       WHERE m.id = ?`
+    )
+    .get(memberId);
+  return row?.name || null;
 }
 
 function buildOfferedTerms({
@@ -323,6 +349,10 @@ function buildOfferedTerms({
   termMonths,
   annualRate,
   startDate,
+  guarantor1Id = null,
+  guarantor2Id = null,
+  guarantor1Name = null,
+  guarantor2Name = null,
   offeredByUserId = null,
 }) {
   const amount = parseMoney(principal);
@@ -335,14 +365,58 @@ function buildOfferedTerms({
   const rate = annualRate != null && annualRate !== "" ? normalizeAnnualRate(annualRate) : getLoanAnnualRate();
   const start = String(startDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
   const coverage = loanCoveredByDeposits(borrowerId, amount);
+  const { assertActiveDirectoryMember } = require("./membership-status-service");
+  const borrowerName = memberDisplayName(borrowerId);
+
+  let g1 = null;
+  let g2 = null;
   if (!coverage.covered) {
-    const err = new Error(
-      `This amount is more than the member's contributions account (${coverage.depositBalance.toFixed(
-        2
-      )}). Two guarantors are required for amounts above contributions. That workflow is next.`
-    );
-    err.status = 400;
-    throw err;
+    const missing = [];
+    if (!guarantor1Id) missing.push(`Guarantor 1${guarantor1Name ? ` (${guarantor1Name})` : ""}`);
+    if (!guarantor2Id) missing.push(`Guarantor 2${guarantor2Name ? ` (${guarantor2Name})` : ""}`);
+    if (missing.length) {
+      const err = new Error(
+        `This amount exceeds the borrower's contributions account (${coverage.depositBalance.toFixed(
+          2
+        )}). Two guarantors are required. Not matched to active members: ${missing.join(", ")}.`
+      );
+      err.status = 400;
+      throw err;
+    }
+    if (guarantor1Id === borrowerId || guarantor2Id === borrowerId) {
+      const err = new Error("Borrower cannot be their own guarantor");
+      err.status = 400;
+      throw err;
+    }
+    if (guarantor1Id === guarantor2Id) {
+      const err = new Error("Guarantors must be different members");
+      err.status = 400;
+      throw err;
+    }
+    assertActiveDirectoryMember(guarantor1Id, { action: "Serving as guarantor" });
+    assertActiveDirectoryMember(guarantor2Id, { action: "Serving as guarantor" });
+    g1 = {
+      memberId: guarantor1Id,
+      name: memberDisplayName(guarantor1Id) || guarantor1Name || null,
+      deposits: roundMoneyLocal(getMemberDepositAccountBalance(guarantor1Id)),
+    };
+    g2 = {
+      memberId: guarantor2Id,
+      name: memberDisplayName(guarantor2Id) || guarantor2Name || null,
+      deposits: roundMoneyLocal(getMemberDepositAccountBalance(guarantor2Id)),
+    };
+    const totalPool = roundMoneyLocal(coverage.depositBalance + g1.deposits + g2.deposits);
+    if (amount > totalPool + 0.005) {
+      const err = new Error(
+        `Loan amount exceeds the combined contributions of borrower and guarantors (${totalPool.toFixed(
+          2
+        )}). Borrower ${coverage.depositBalance.toFixed(2)} + guarantors ${(
+          g1.deposits + g2.deposits
+        ).toFixed(2)}.`
+      );
+      err.status = 400;
+      throw err;
+    }
   }
   const eligibility = isEligibleForLoan(borrowerId, start);
   if (!eligibility.eligible) {
@@ -360,8 +434,31 @@ function buildOfferedTerms({
     firstDueDate: schedule[0]?.dueDate || null,
     schedule,
     ...summary,
-    coveredByDeposits: true,
+    coveredByDeposits: coverage.covered,
     depositBalance: coverage.depositBalance,
+    guarantor1Id: coverage.covered ? null : g1.memberId,
+    guarantor1Name: coverage.covered ? null : g1.name,
+    guarantor2Id: coverage.covered ? null : g2.memberId,
+    guarantor2Name: coverage.covered ? null : g2.name,
+    coverageCheck: {
+      borrowerId,
+      borrowerName: borrowerName || null,
+      borrowerDeposits: coverage.depositBalance,
+      guarantor1Id: g1?.memberId || null,
+      guarantor1Name: g1?.name || null,
+      guarantor1Deposits: g1?.deposits ?? null,
+      guarantor2Id: g2?.memberId || null,
+      guarantor2Name: g2?.name || null,
+      guarantor2Deposits: g2?.deposits ?? null,
+      totalDeposits: roundMoneyLocal(
+        coverage.depositBalance + (g1?.deposits || 0) + (g2?.deposits || 0)
+      ),
+      principal: amount,
+      coveredByDeposits: coverage.covered,
+      withinLimit: true,
+      verifiedAt: new Date().toISOString(),
+      verifiedByUserId: offeredByUserId || null,
+    },
     offeredAt: new Date().toISOString(),
     offeredByUserId: offeredByUserId || null,
     acceptedAt: null,
@@ -612,12 +709,18 @@ function previewLoanTerms(applicationId, overrides = {}) {
     payload = {};
   }
   const parsed = parseFlexxFormsLoanPayload(payload);
+  const guarantor1Id = resolveGuarantorId(overrides.guarantor1Id, parsed.guarantor1Name);
+  const guarantor2Id = resolveGuarantorId(overrides.guarantor2Id, parsed.guarantor2Name);
   const terms = buildOfferedTerms({
     borrowerId,
     principal: overrides.principal ?? parsed.principal,
     termMonths: overrides.termMonths ?? parsed.termMonths ?? DEFAULT_LOAN_TERM_MONTHS,
     annualRate: overrides.annualRate ?? overrides.annualRatePercent,
     startDate: overrides.startDate || parsed.startDate,
+    guarantor1Id,
+    guarantor2Id,
+    guarantor1Name: parsed.guarantor1Name,
+    guarantor2Name: parsed.guarantor2Name,
     offeredByUserId: overrides.offeredByUserId || null,
   });
   return { applicationId: Number(applicationId), borrowerId, terms };
@@ -817,8 +920,8 @@ async function approveLoanApplication(applicationId, approvedByUserId, overrides
   const termMonths = terms.termMonths;
   const annualRate = terms.annualRate;
   const startDate = terms.startDate;
-  const guarantor1Id = resolveGuarantorId(overrides.guarantor1Id, parsed.guarantor1Name);
-  const guarantor2Id = resolveGuarantorId(overrides.guarantor2Id, parsed.guarantor2Name);
+  const guarantor1Id = Number(terms.guarantor1Id) || resolveGuarantorId(overrides.guarantor1Id, parsed.guarantor1Name);
+  const guarantor2Id = Number(terms.guarantor2Id) || resolveGuarantorId(overrides.guarantor2Id, parsed.guarantor2Name);
 
   const validation = validateLoanApplication({
     borrowerId,

@@ -47,11 +47,18 @@ function isEligibleForLoan(memberId, asOfDate) {
 }
 
 function maxLoanAmount(borrowerId, guarantor1Id, guarantor2Id) {
-  const borrowerDeposits = getMemberDepositTotal(borrowerId);
-  const g1 = getMemberDepositTotal(guarantor1Id);
-  const g2 = getMemberDepositTotal(guarantor2Id);
-  const guarantorPool = g1 + g2;
-  return Math.min(borrowerDeposits, guarantorPool);
+  const borrowerDeposits = getMemberDepositAccountBalance(borrowerId);
+  const g1 = getMemberDepositAccountBalance(guarantor1Id);
+  const g2 = getMemberDepositAccountBalance(guarantor2Id);
+  return borrowerDeposits + g1 + g2;
+}
+
+function depositCoverageBreakdown(borrowerId, guarantor1Id, guarantor2Id) {
+  return {
+    borrowerDeposits: roundMoney(getMemberDepositAccountBalance(borrowerId)),
+    guarantor1Deposits: guarantor1Id ? roundMoney(getMemberDepositAccountBalance(guarantor1Id)) : null,
+    guarantor2Deposits: guarantor2Id ? roundMoney(getMemberDepositAccountBalance(guarantor2Id)) : null,
+  };
 }
 
 function roundMoney(value) {
@@ -119,7 +126,7 @@ function validateLoanApplication({
     if (principal > maxAmount) {
       errors.push(
         `Loan amount exceeds maximum allowed (${maxAmount.toFixed(2)}). ` +
-          `Cannot exceed borrower contributions or combined guarantor contributions.`
+          `Cannot exceed the combined contributions of borrower and guarantors.`
       );
     }
   } else if (!coverage.covered) {
@@ -395,6 +402,7 @@ function listLoans(status) {
 module.exports = {
   isEligibleForLoan,
   maxLoanAmount,
+  depositCoverageBreakdown,
   loanCoveredByDeposits,
   validateLoanApplication,
   FIRST_REPAYMENT_DAYS,
