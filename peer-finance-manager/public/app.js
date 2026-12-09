@@ -11743,6 +11743,34 @@ function renderLoanTermsScheduleHtml(terms, { simple = false } = {}) {
   </div>`;
 }
 
+function renderLoanTermsCoverageHtml(terms) {
+  const check = terms?.coverageCheck;
+  if (!check) return "";
+  const rows = [];
+  rows.push(
+    `<div><dt>Borrower${check.borrowerName ? ` (${escapeHtml(check.borrowerName)})` : ""}</dt><dd>${fmt.format(check.borrowerDeposits || 0)}</dd></div>`
+  );
+  if (check.guarantor1Name || check.guarantor1Deposits != null) {
+    rows.push(
+      `<div><dt>Guarantor 1${check.guarantor1Name ? ` (${escapeHtml(check.guarantor1Name)})` : ""}</dt><dd>${fmt.format(check.guarantor1Deposits || 0)}</dd></div>`
+    );
+  }
+  if (check.guarantor2Name || check.guarantor2Deposits != null) {
+    rows.push(
+      `<div><dt>Guarantor 2${check.guarantor2Name ? ` (${escapeHtml(check.guarantor2Name)})` : ""}</dt><dd>${fmt.format(check.guarantor2Deposits || 0)}</dd></div>`
+    );
+  }
+  rows.push(
+    `<div><dt>Combined Deposits</dt><dd>${fmt.format(check.totalDeposits || 0)}</dd></div>`,
+    `<div><dt>Loan Amount</dt><dd>${fmt.format(check.principal || 0)}</dd></div>`
+  );
+  return `<p class="loan-terms-schedule-heading">Deposit Coverage Verified</p>
+    <dl class="loan-terms-summary">${rows.join("")}</dl>
+    <p class="hint">${check.coveredByDeposits ? "Borrower Contributions Alone Cover This Loan." : "Combined Borrower and Guarantor Contributions Cover This Loan."}${
+      check.verifiedAt ? ` Computed ${escapeHtml(formatDate(check.verifiedAt))}.` : ""
+    }</p>`;
+}
+
 function renderLoanTermsSummaryHtml(terms, { simple = false } = {}) {
   if (!terms) return "";
   const rate = formatLoanRatePercent(terms.annualRate);
@@ -11750,7 +11778,11 @@ function renderLoanTermsSummaryHtml(terms, { simple = false } = {}) {
     ? `<p class="hint">No Guarantor Needed: Amount Covered by Contributions${
         terms.depositBalance != null ? ` (${fmt.format(terms.depositBalance)})` : ""
       }.</p>`
-    : "";
+    : terms.guarantor1Name || terms.guarantor2Name
+      ? `<p class="hint">Amount Exceeds Borrower Contributions: Secured by Guarantors ${escapeHtml(
+          [terms.guarantor1Name, terms.guarantor2Name].filter(Boolean).join(", ")
+        )}.</p>`
+      : "";
   const disbursed = terms.disbursedAt
     ? `<p class="hint">Disbursed ${formatDate(terms.disbursedAt)}${
         terms.firstDueDate ? ` · First Repayment Due ${formatDate(terms.firstDueDate)}` : ""
@@ -11777,6 +11809,7 @@ function renderLoanTermsSummaryHtml(terms, { simple = false } = {}) {
       }
     </dl>
     ${covered}
+    ${renderLoanTermsCoverageHtml(terms)}
     ${disbursed}
     <p class="loan-terms-schedule-heading">Repayment Schedule</p>
     ${renderLoanTermsScheduleHtml(terms, { simple: true })}`;
@@ -11785,6 +11818,7 @@ function renderLoanTermsSummaryHtml(terms, { simple = false } = {}) {
     terms.termMonths || 12
   } Months · ${rate}% Annual Rate · Monthly Payment ${fmt.format(terms.monthlyPayment || 0)}</p>
   ${covered}
+  ${renderLoanTermsCoverageHtml(terms)}
   ${disbursed}
   ${renderLoanTermsScheduleHtml(terms)}`;
 }
@@ -11974,9 +12008,9 @@ async function loadFlexxFormsLoanApplications() {
           a.coverage?.covered || terms?.coveredByDeposits
             ? `<p class="hint">No Guarantor Needed: Amount Covered by Contributions.</p>`
             : a.coverage && !a.coverage.covered
-              ? `<p class="hint">Amount Exceeds Contributions (${fmt.format(
+              ? `<p class="hint">Amount Exceeds Borrower Contributions (${fmt.format(
                   a.coverage.depositBalance || 0
-                )}). Two Guarantors Will Be Required in a Later Workflow.</p>`
+                )}): Guarantors Will Be Verified When You Preview the Schedule.</p>`
               : "";
         const acceptedNote =
           a.status === "terms_accepted"
@@ -12109,10 +12143,31 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
     parsed.startDate ||
     new Date().toISOString().slice(0, 10)
   ).slice(0, 10);
+  const normName = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const matchMemberId = (name) => {
+    const n = normName(name);
+    if (!n) return null;
+    const exact = members.find((m) => normName(m.name) === n);
+    if (exact) return exact.id;
+    const partial = members.find(
+      (m) => normName(m.name).includes(n) || n.includes(normName(m.name))
+    );
+    return partial ? partial.id : null;
+  };
+  const guarantorOptions = (selectedId) =>
+    `<option value="">Not Needed / Unmatched</option>` +
+    members
+      .map(
+        (m) =>
+          `<option value="${m.id}"${Number(m.id) === Number(selectedId) ? " selected" : ""}>${escapeHtml(m.name)}</option>`
+      )
+      .join("");
+  const g1Sel = terms.guarantor1Id || matchMemberId(parsed.guarantor1Name);
+  const g2Sel = terms.guarantor2Id || matchMemberId(parsed.guarantor2Name);
   host.classList.remove("hidden");
   host.innerHTML = `
     <form class="entry-form ff-loan-approve-entry" data-approve-id="${applicationId}">
-      <p class="subtle">Confirm borrower, amount, and term. Missing term defaults to 12 months. The current Cooperative rate is used unless you change Loan Payment Policy. Send the schedule to the member; they must Accept Terms before you can approve.</p>
+      <p class="subtle">Confirm borrower, amount, and term. Missing term defaults to 12 months. The current Cooperative rate is used unless you change Loan Payment Policy. When the amount exceeds the borrower's contributions, two guarantors are required and the total deposits of borrower and both guarantors must cover the amount: the verification is recorded with the terms. Send the schedule to the member; they must Accept Terms before you can approve.</p>
       <label>Borrower
         <select name="borrowerId" required>${optionsHtml}</select>
       </label>
@@ -12124,6 +12179,12 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
       </label>
       <label>Start Date
         <input type="date" name="startDate" value="${escapeHtml(startDefault)}" required />
+      </label>
+      <label>Guarantor 1${parsed.guarantor1Name ? ` (Application Says: ${escapeHtml(parsed.guarantor1Name)})` : ""}
+        <select name="guarantor1Id">${guarantorOptions(g1Sel)}</select>
+      </label>
+      <label>Guarantor 2${parsed.guarantor2Name ? ` (Application Says: ${escapeHtml(parsed.guarantor2Name)})` : ""}
+        <select name="guarantor2Id">${guarantorOptions(g2Sel)}</select>
       </label>
       <div class="ff-loan-terms-preview">${terms.schedule ? renderLoanTermsSummaryHtml(terms) : ""}</div>
       <div class="panel-head-actions">
@@ -12141,6 +12202,8 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
     principal: Number(form.principal.value),
     termMonths: Number(form.termMonths.value),
     startDate: form.startDate.value,
+    guarantor1Id: Number(form.guarantor1Id.value) || null,
+    guarantor2Id: Number(form.guarantor2Id.value) || null,
   });
   host.querySelector(".ff-preview-loan-terms")?.addEventListener("click", async () => {
     const form = host.querySelector("form");
@@ -12157,6 +12220,8 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
       if (preview) preview.innerHTML = renderLoanTermsSummaryHtml(data.terms);
       setFormStatus(status, "Schedule preview ready. Send Terms to Member when this looks right.", true);
     } catch (err) {
+      const preview = host.querySelector(".ff-loan-terms-preview");
+      if (preview) preview.innerHTML = `<p class="status err">${escapeHtml(err.message)}</p>`;
       setFormStatus(status, err.message, false);
     }
   });
