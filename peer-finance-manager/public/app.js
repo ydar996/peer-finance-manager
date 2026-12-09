@@ -12398,7 +12398,7 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
               .map(
                 (d) => `<div class="ff-doc-preview-card">
                   <p class="ff-doc-preview-head">${escapeHtml(d.name)}${d.guarantorName ? ` <span class="subtle">for ${escapeHtml(d.guarantorName)}</span>` : ""}</p>
-                  <p class="subtle">Signers: ${d.signers.map((s) => `${escapeHtml(s.name)} (${escapeHtml(s.role)})`).join(", ")} &middot; ${d.filledFields} fields prefilled</p>
+                  <p class="subtle">Signers: ${d.signers.map((s) => `${escapeHtml(s.name)}${s.viaName ? ` (signatory ${escapeHtml(s.viaName)})` : ""} (${escapeHtml(s.role)})`).join(", ")} &middot; ${d.filledFields} fields prefilled</p>
                   <div class="ff-doc-preview-body">${d.html}</div>
                 </div>`
               )
