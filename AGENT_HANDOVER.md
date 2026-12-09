@@ -175,6 +175,23 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-10** - **Fix Loan Repayments Due double-counting app-managed loans.**
+  A FlexxForms-approved loan is tracked twice once disbursed: the bank
+  disbursement tx becomes a bank-ledger lot AND the approved schedule is
+  written to loan_installments. The card summed both -> Yinka showed
+  $391.44 (2 x $195.72). dashboard-metrics.js: new getActiveBankLots() +
+  bankTrackedLoanIds() (loans whose flexxforms_applications.disbursement_tx_id
+  matches a live lot's disbursementId); both
+  sumInstallmentRepaymentsDueInMonth and getLoanRepaymentsDueDetail now
+  exclude tracked loans from the installment side (bank lot stays
+  authoritative, matching the due-notice 'covered' dedup).
+  borrowersStillDue is now a union of both sources. KNOWN GAP (noted,
+  not fixed): loan_installments.paid_amount is only written by manual
+  applyLoanRepayment - bank-imported repayments never mark app-loan
+  installments paid. Harmless today because every UI read path prefers
+  bank lots, but loan_installments rows for bank-tracked loans are stale
+  by design.
+
 - **2026-12-09** - **Prefill signature name lines (fix 'Name is required' on submit).**
   FlexxForms signature slots collect a printed signer name
   ({slotId}__signerName in field_values); empty ones block submit with
