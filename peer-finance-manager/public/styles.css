@@ -1633,6 +1633,26 @@ tr.loan-row:hover { background: #f8fafc; }
   box-sizing: border-box;
 }
 .entry-form .btn { margin-top: 4px; align-self: flex-start; }
+.entry-form .checkbox-label {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+.entry-form .checkbox-label input[type="checkbox"] {
+  width: auto;
+  flex: none;
+  margin-top: 2px;
+}
+.entry-form .checkbox-hint {
+  margin-top: -6px;
+  font-weight: 400;
+}
+.flexxforms-settings-form {
+  margin: 16px 0;
+}
+.flexxforms-settings-form > label:not(.checkbox-label) {
+  max-width: 640px;
+}
 .member-picker,
 .suggest-picker {
   position: relative;

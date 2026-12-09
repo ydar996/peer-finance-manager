@@ -175,6 +175,17 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Auto-issue checkbox layout on Forms & Documents.**
+  OWNER REPORT: the long auto-issue description wrapped early in the
+  wide panel. Cause: the settings form reused .cooperative-meeting-form
+  (max-width:640px) and .entry-form label is column-flex so the
+  checkbox stacked above the text. Fix: the form now uses
+  .flexxforms-settings-form (no width cap; only the UUID input labels
+  stay capped at 640px), the label is a real .checkbox-label row
+  (checkbox + short caption 'Auto-Issue Agreement Documents on
+  Approval'), and the description moved to a full-width .hint
+  paragraph. Files: public/index.html, public/styles.css.
+
 - **2026-12-08** - **Loan signature docs: prefill, signer delivery, faster notices.**
   OWNER REQUEST: (a) member did not receive terms email immediately -
   sendLoanApplicationNotice now posts the portal notice synchronously
