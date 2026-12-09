@@ -175,6 +175,23 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Concluded applications collapse into on-demand history.**
+  OWNER REQUEST: concluded applications were permanently displayed on
+  Forms & Documents. Both lists now partition: loan applications keep
+  pending_review/terms_offered/terms_accepted/terms_rejected/error
+  visible while approved and rejected move into a collapsed
+  "Concluded Loan Applications (N)" details section; membership
+  applications keep pending/accepted/awaiting_*/error visible while
+  deposits_verified/approved/rejected/duplicate move into
+  "Concluded Applications (N)". Buttons inside the collapsed section
+  still work (delete, view profile, repayment plan downloads). When no
+  active items exist the list shows a "Waiting for Review" hint instead
+  of nothing. Same commit: card spacing fix - Submitted Answers bullets
+  were flush against the disclosure edge (now padded inside) and the
+  action buttons sat too close to the text above (actions margin-top
+  12 -> 18px, disclosure margin added). Files: public/app.js,
+  public/styles.css, USER-GUIDE.md.
+
 - **2026-12-09** - **Guaranteed loans can now be offered terms; coverage check recorded.**
   OWNER DECISION: a loan must not exceed the combined contributions
   deposits of the borrower plus both guarantors (sum, replacing the old

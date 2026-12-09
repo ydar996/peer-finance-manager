@@ -162,11 +162,40 @@ h1 { margin: 0 0 4px; font-size: 28px; }
   padding-left: 18px;
 }
 
+.flexxforms-application-card details.profile-disclosure {
+  margin: 12px 0 4px;
+}
+
+.flexxforms-application-card details.profile-disclosure > .flexxforms-application-checklist {
+  margin: 0;
+  padding: 6px 24px 16px 42px;
+}
+
 .flexxforms-application-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 18px;
+}
+
+.ff-concluded-toggle {
+  margin-top: 4px;
+}
+
+.ff-concluded-toggle > summary {
+  cursor: pointer;
+  color: #475569;
+  font-size: 0.875rem;
+  padding: 6px 0;
+  list-style-position: inside;
+}
+
+.ff-concluded-toggle > summary:hover {
+  color: #0f172a;
+}
+
+.ff-concluded-toggle > .flexxforms-applications-list {
+  margin-top: 8px;
 }
 
 .flexxforms-manual-ids-head {

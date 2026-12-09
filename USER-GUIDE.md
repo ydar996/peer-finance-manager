@@ -553,7 +553,7 @@ Public links appear at the top of this tab to copy and share.
 4. Click **Save Form & Document Ids**.
 5. Members see **Apply for a Loan** on **My Account** and can submit the form.
 
-Completed submissions appear under **Loan Applications** on the same tab. They are **not** loans yet until the member accepts terms and you approve them.
+Completed submissions appear under **Loan Applications** on the same tab. They are **not** loans yet until the member accepts terms and you approve them. Approved and rejected applications move into a collapsed **Concluded Loan Applications** section; expand it to view the history or download past repayment plans.
 
 ### Loan applications workflow
 
@@ -586,6 +586,8 @@ Completed submissions appear under **Loan Applications** on the same tab. They a
 **Disregard Application** closes a mistaken or duplicate submission (for example a wrong date of birth, then a second form with the correct details). The disregarded application stays on the list as **Disregarded**, drops off the (1) badge, and is not accepted. If that submission was the only pending profile and it has no ledger activity, the unused profile is removed. A later correct application can still be **Accept Member**. Accepting one application also closes other open applications for the same applicant.
 
 **Delete** removes a test or leftover application from the list (only if not yet accepted). Prefer **Disregard Application** when you want a record of the erroneous submission.
+
+Concluded applications (**Deposits Verified**, **Approved**, **Disregarded**, **Duplicate**) collapse into a **Concluded Applications** section under the active list; expand it to view or delete them on demand.
 
 ---
 
