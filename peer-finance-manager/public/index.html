@@ -1202,7 +1202,7 @@
             <div id="flexxformsFormsPicker" class="flexxforms-catalog-list"></div>
           </section>
           <p class="subtle flexxforms-manual-ids-head">Form &amp; Document Ids</p>
-          <form id="flexxformsSettingsForm" class="entry-form cooperative-meeting-form">
+          <form id="flexxformsSettingsForm" class="entry-form flexxforms-settings-form">
             <label>Membership Form Id
               <input type="text" id="ffMembershipFormId" placeholder="UUID from FlexxForms" />
             </label>
@@ -1217,8 +1217,9 @@
             </label>
             <label class="checkbox-label">
               <input type="checkbox" id="ffAutoIssueLoanDocs" />
-              Auto-Issue Agreement Documents on Approval: when a loan application is approved, automatically create the Personal Loan Agreement and one Personal Loan Guaranty per named guarantor, each countersigned by the approving administrator. Disbursement stays blocked until every document is fully signed.
+              <span>Auto-Issue Agreement Documents on Approval</span>
             </label>
+            <p class="hint checkbox-hint">When a loan application is approved, automatically create the Personal Loan Agreement and one Personal Loan Guaranty per named guarantor, each countersigned by the approving administrator. Disbursement stays blocked until every document is fully signed.</p>
             <button type="submit" class="btn primary">Save Form &amp; Document Ids</button>
           </form>
           <p class="subtle" style="margin-top: 12px;">Membership Applications</p>
