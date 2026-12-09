@@ -16,12 +16,6 @@ h1 { margin: 0 0 4px; font-size: 28px; }
   font-size: 13px;
   line-height: 1.45;
 }
-.section-subhead {
-  color: #0f172a;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.01em;
-}
 
 /* Section headers sit above description/subtle text in size and weight */
 .section-title,

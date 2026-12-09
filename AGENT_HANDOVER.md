@@ -202,8 +202,11 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 - **2026-12-08** - **Forms & Documents: darker section heads, concluded lists at page bottom.**
   OWNER REQUEST: (a) section headers should read darker than the text
   under them - 'Form & Document Ids', 'Membership Applications', and
-  'Loan Applications' now use .section-subhead (#0f172a, 700) while the
-  descriptions under them stay .subtle gray. (b) concluded applications
+  'Loan Applications' are now real h3.section-title headings (the
+  established panel pattern, 16px dark bold) while descriptions stay
+  .subtle gray. First attempt used a .section-subhead class but the
+  difference read too subtle to the owner; switched to section-title
+  and removed the dead class. (b) concluded applications
   move to the bottom of the page in order of relevance - both
   ff-concluded-toggle details (membership then loan) render into a new
   .ff-concluded-section placed after the Loan Applications list with a
