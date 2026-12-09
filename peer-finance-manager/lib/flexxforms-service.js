@@ -89,6 +89,7 @@ function ensureFlexxFormsSchema(db) {
   add(`ADD COLUMN doc_lender_state TEXT`);
   add(`ADD COLUMN doc_lender_zip TEXT`);
   add(`ADD COLUMN doc_lender_phone TEXT`);
+  add(`ADD COLUMN doc_signatory_member_ids TEXT`);
 }
 
 function ensureLoanDocumentSchema(db) {
@@ -168,6 +169,14 @@ function mapFlexxFormsRow(row) {
     docLenderState: row.doc_lender_state || null,
     docLenderZip: row.doc_lender_zip || null,
     docLenderPhone: row.doc_lender_phone || null,
+    docSignatoryMemberIds: (() => {
+      try {
+        const arr = JSON.parse(row.doc_signatory_member_ids || "[]");
+        return Array.isArray(arr) ? arr.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+      } catch (_) {
+        return [];
+      }
+    })(),
   };
 }
 
@@ -183,7 +192,8 @@ function getOrganizationFlexxForms(slug) {
               flexxforms_provision_error, flexxforms_provisioned_at, loan_docs_auto_issue,
               doc_venue_county, doc_venue_state,
               doc_lender_address1, doc_lender_address2, doc_lender_city,
-              doc_lender_state, doc_lender_zip, doc_lender_phone
+              doc_lender_state, doc_lender_zip, doc_lender_phone,
+              doc_signatory_member_ids
        FROM organizations WHERE slug = ?`
     )
     .get(normalized);
@@ -217,6 +227,7 @@ function updateOrganizationFlexxForms(slug, fields) {
     docLenderState: "doc_lender_state",
     docLenderZip: "doc_lender_zip",
     docLenderPhone: "doc_lender_phone",
+    docSignatoryMemberIds: "doc_signatory_member_ids",
   };
 
   const sets = [];
@@ -224,7 +235,13 @@ function updateOrganizationFlexxForms(slug, fields) {
   for (const [key, column] of Object.entries(allowed)) {
     if (fields[key] !== undefined) {
       sets.push(`${column} = ?`);
-      values.push(column === "loan_docs_auto_issue" ? (fields[key] ? 1 : 0) : fields[key]);
+      values.push(
+        column === "loan_docs_auto_issue"
+          ? (fields[key] ? 1 : 0)
+          : column === "doc_signatory_member_ids"
+            ? JSON.stringify(Array.isArray(fields[key]) ? fields[key] : [])
+            : fields[key]
+      );
     }
   }
   if (!sets.length) return getOrganizationFlexxForms(normalized);
@@ -288,6 +305,7 @@ function getFlexxFormsAdminView(slug, { consumeTempPassword = false, sessionUser
     docLenderState: ff.docLenderState || null,
     docLenderZip: ff.docLenderZip || null,
     docLenderPhone: ff.docLenderPhone || null,
+    docSignatoryMemberIds: Array.isArray(ff.docSignatoryMemberIds) ? ff.docSignatoryMemberIds : [],
     loginUrl: FLEXXFORMS_LOGIN_URL,
     embedBaseUrl: FLEXXFORMS_EMBED_BASE,
     membershipEmbedUrl: buildFlexxFormsEmbedUrl(ff.membershipFormId),
@@ -1248,6 +1266,10 @@ function saveFormDocumentIds(slug, ids = {}) {
       fields[key] = value || null;
     }
   }
+  if (ids.docSignatoryMemberIds !== undefined) {
+    const arr = Array.isArray(ids.docSignatoryMemberIds) ? ids.docSignatoryMemberIds : [];
+    fields.docSignatoryMemberIds = arr.map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  }
   if (ids.autoIssueLoanDocs !== undefined) {
     fields.autoIssueLoanDocs = ids.autoIssueLoanDocs === true || ids.autoIssueLoanDocs === "true" || ids.autoIssueLoanDocs === 1;
   }
@@ -1307,9 +1329,21 @@ function buildDocSigners({ purpose, loan, slug, sessionUser, guarantorMemberId }
       memberId: guarantor?.memberId ?? guarantorMemberId ?? null,
     });
   }
-  const exco = excoSignerInfo(slug, sessionUser);
-  signers.push({ role: "Lender", name: exco.name, email: exco.email });
+  signers.push(docLenderSigner(slug, sessionUser));
   return signers;
+}
+
+/** The Cooperative's document signatory: the first configured member in
+ *  docSignatoryMemberIds, else the acting admin (legacy behavior). The
+ *  memberId lets the signer receive the same portal/email signing notice. */
+function docLenderSigner(slug, sessionUser) {
+  const ff = slug ? getOrganizationFlexxForms(slug) : null;
+  for (const id of Array.isArray(ff?.docSignatoryMemberIds) ? ff.docSignatoryMemberIds : []) {
+    const m = memberSignerInfo(id);
+    if (m) return { role: "Lender", name: m.name, email: m.email, memberId: m.memberId };
+  }
+  const exco = excoSignerInfo(slug, sessionUser);
+  return { role: "Lender", name: exco.name, email: exco.email };
 }
 
 async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMemberId = null, applicationId = null } = {}) {
