@@ -1004,7 +1004,7 @@ function displayDocValue(field, value) {
     const n = Number(value.amount);
     const cur = docAmountSymbol(value.currency);
     let out = Number.isFinite(n)
-      ? `${cur}${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+      ? `${cur}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
       : String(value.amount ?? "");
     const words = field?.translateAmountToWords
       ? (value.amountWords || docAmountToWords(n, value.currency))
