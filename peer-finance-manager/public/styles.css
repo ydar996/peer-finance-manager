@@ -220,6 +220,65 @@ h1 { margin: 0 0 4px; font-size: 28px; }
   border-top: 1px solid #e2e8f0;
 }
 
+.ff-doc-preview-card {
+  margin-top: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  padding: 12px 14px;
+}
+.ff-doc-preview-head {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.ff-doc-preview-body {
+  margin-top: 10px;
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 18px 22px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ff-doc-preview-body .ff-doc-block { margin-bottom: 10px; }
+.ff-doc-preview-body .ff-doc-fill {
+  background: #fef08a;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.ff-doc-preview-body .ff-doc-empty { color: #94a3b8; font-style: italic; }
+.ff-doc-preview-body .ff-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+.ff-doc-preview-body .ff-doc-table td,
+.ff-doc-preview-body .ff-doc-table th {
+  padding: 6px 8px;
+  vertical-align: top;
+  text-align: left;
+}
+.ff-doc-preview-body .ff-doc-table.bordered td,
+.ff-doc-preview-body .ff-doc-table.bordered th {
+  border: 1px solid #cbd5e1;
+}
+.ff-doc-sig-row {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.ff-doc-sig-slot { min-width: 180px; flex: 1; }
+.ff-doc-sig-line { border-bottom: 1px solid #334155; height: 22px; }
+.ff-doc-sig-caption { font-size: 11px; color: #64748b; margin-top: 3px; }
+.ff-doc-sig-name { font-size: 12px; color: #0f172a; font-weight: 600; }
+.ff-doc-field { margin: 6px 0; }
+.ff-doc-field-label { font-weight: 600; }
+
 .flexxforms-manual-ids-head {
   margin: 0 0 10px;
 }
