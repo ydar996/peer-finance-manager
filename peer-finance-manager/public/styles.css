@@ -178,6 +178,22 @@ h1 { margin: 0 0 4px; font-size: 28px; }
   margin-top: 18px;
 }
 
+.loan-plan-download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin: 10px 0 14px;
+}
+
+.ff-loan-docs-preview {
+  margin-bottom: 4px;
+}
+
+.ff-loan-approve-entry .panel-head-actions {
+  margin-top: 14px;
+}
+
 .ff-loan-approve-entry {
   margin-top: 16px;
   padding-top: 16px;

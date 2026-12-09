@@ -175,6 +175,20 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Preview fix: FlexxForms GET now returns blocks; card spacing.**
+  OWNER REPORT: preview cards showed '0 fields prefilled' with empty
+  bodies, and card text sat too close to buttons. Cause: FlexxForms
+  GET /integrations/documents/:id never returned blocks
+  (rowToIntegrationDocument omitted it) - getMasterDocBlocks got an
+  empty array. Fixed FlexxForms-side (additive field, see FlexxForms
+  repo commit) so getMasterDocBlocks works unchanged. Spacing:
+  .loan-plan-download-actions had no CSS (Download Repayment Plan
+  buttons sat flush against the guarantors hint and Submitted Answers
+  disclosure); it now gets flex layout with 10px/14px margins, and the
+  terms form's button row gets margin-top so doc preview cards do not
+  touch it. Files: peer-finance-manager/public/styles.css;
+  FlexxForms backend/src/lib/integrationDocuments.js.
+
 - **2026-12-08** - **Preview Signing Documents before firing.**
   OWNER REQUEST: 'Can I see what the prefilled forms look like before
   they are fired off? I think it is fair to see a preview.' New
