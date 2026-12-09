@@ -11494,6 +11494,10 @@ async function loadFlexxFormsSettings() {
     $("#ffLoanFormId").value = s.loanFormId || "";
     $("#ffGuarantorMasterDocId").value = s.guarantorMasterDocId || "";
     $("#ffBorrowerMasterDocId").value = s.borrowerMasterDocId || "";
+    const venueCounty = $("#ffDocVenueCounty");
+    if (venueCounty) venueCounty.value = s.docVenueCounty || "";
+    const venueState = $("#ffDocVenueState");
+    if (venueState) venueState.value = s.docVenueState || "";
     const autoIssue = $("#ffAutoIssueLoanDocs");
     if (autoIssue) autoIssue.checked = s.autoIssueLoanDocs === true;
     refreshFlexxFormsAssignButtons();
@@ -12613,6 +12617,8 @@ $("#flexxformsSettingsForm")?.addEventListener("submit", async (e) => {
         loanFormId: $("#ffLoanFormId")?.value,
         guarantorMasterDocId: $("#ffGuarantorMasterDocId")?.value,
         borrowerMasterDocId: $("#ffBorrowerMasterDocId")?.value,
+        docVenueCounty: $("#ffDocVenueCounty")?.value,
+        docVenueState: $("#ffDocVenueState")?.value,
         autoIssueLoanDocs: $("#ffAutoIssueLoanDocs")?.checked === true,
       }),
     });
