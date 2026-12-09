@@ -17,19 +17,29 @@ function isEmailConfigured() {
   return isRelayConfigured() || isSmtpConfigured();
 }
 
+let smtpTransport = null;
 function getSmtpTransport() {
   if (!isSmtpConfigured()) return null;
-  const port = Number(process.env.SMTP_PORT || 587);
-  const secure = process.env.SMTP_SECURE === "true" || port === 465;
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure,
-    auth:
-      process.env.SMTP_USER && process.env.SMTP_PASS
-        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-        : undefined,
-  });
+  if (!smtpTransport) {
+    const port = Number(process.env.SMTP_PORT || 587);
+    const secure = process.env.SMTP_SECURE === "true" || port === 465;
+    smtpTransport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      secure,
+      pool: true,
+      maxConnections: 3,
+      maxMessages: 200,
+      auth:
+        process.env.SMTP_USER && process.env.SMTP_PASS
+          ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+          : undefined,
+    });
+    smtpTransport.on("error", () => {
+      smtpTransport = null;
+    });
+  }
+  return smtpTransport;
 }
 
 function resolveFromName(explicit) {
