@@ -1038,13 +1038,6 @@ function displayDocValue(field, value) {
   return Object.values(value).filter((v) => v != null && v !== "").join(" ");
 }
 
-/** Fetch master doc blocks and resolve label-slug values to real field ids. */
-async function resolveDocFieldValues(apiKey, masterDocId, valuesByLabel, locale) {
-  if (!Object.keys(valuesByLabel).length) return {};
-  const { blocks } = await getMasterDocBlocks(apiKey, masterDocId);
-  return mapLabelValuesToFieldIds(blocks, valuesByLabel, locale);
-}
-
 const DOC_PREVIEW_SKIP_TYPES = new Set(["logo", "letterhead", "page_break", "spacer", "divider"]);
 
 function escapeDocHtml(s) {
@@ -1350,6 +1343,37 @@ function docLenderSigner(slug, sessionUser) {
   return { role: "Lender", name: entityName, email: exco.email };
 }
 
+/** Printed signer-name lines for signature slots, keyed {slotId}__signerName.
+ *  FlexxForms requires the name line when a slot collects signer names;
+ *  prefilling it keeps signers from hitting 'Name is required' on submit. */
+function signatureNameSlotValues(blocks, signers) {
+  const norm = (s) => String(s || "").trim().toLowerCase();
+  const nameForCaption = (caption) => {
+    const cap = norm(caption);
+    if (!cap) return null;
+    const hit = (signers || []).find((s) => {
+      const lab = norm(s?.role);
+      return lab && (cap === lab || cap.includes(lab) || lab.includes(cap));
+    });
+    return hit?.name || null;
+  };
+  const out = {};
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    if (!b) continue;
+    if (b.type === "signature_row") {
+      for (const slot of Array.isArray(b.slots) ? b.slots : []) {
+        if (!slot?.id) continue;
+        const name = nameForCaption(slot.caption || slot.titleLine);
+        if (name) out[`${slot.id}__signerName`] = name;
+      }
+    } else if (b.type === "signature") {
+      const name = nameForCaption(b.caption || b.titleLine);
+      if (name) out[`${b.id}__signerName`] = name;
+    }
+  }
+  return out;
+}
+
 async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMemberId = null, applicationId = null } = {}) {
   const ff = getOrganizationFlexxForms(slug);
   if (!ff?.apiKey) throw new Error("FlexxForms is not set up for this Cooperative yet");
@@ -1380,12 +1404,15 @@ async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMe
   const borrower = memberSignerInfo(loan.borrowerId);
   let fieldValues = {};
   try {
-    fieldValues = await resolveDocFieldValues(
-      ff.apiKey,
-      masterId,
-      buildLoanDocLabelValues({ loan, borrower, guarantor, slug }),
-      docLocaleFor(slug)
-    );
+    const { blocks } = await getMasterDocBlocks(ff.apiKey, masterId);
+    fieldValues = {
+      ...signatureNameSlotValues(blocks, signers),
+      ...mapLabelValuesToFieldIds(
+        blocks,
+        buildLoanDocLabelValues({ loan, borrower, guarantor, slug }),
+        docLocaleFor(slug)
+      ),
+    };
   } catch (err) {
     console.error("[loan-docs] field prefill lookup failed:", err.message);
   }
