@@ -175,6 +175,19 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Compound-name parsing for guarantors on loan forms.**
+  FlexxForms name fields store each name part as its own answer row
+  (e.g. 'Guarantor 1 (Name) - First name') with no parent row, and the
+  parser's fuzzy pass skips guarantor labels - so parsed.guarantor1Name
+  was always null and the offer-terms selects could never prefill. New
+  pickCompoundName() reassembles first/middle/last sub-rows (and full
+  parent rows) for both guarantor fields; verified against the real
+  submission shape: 'Bola Mutiu' and 'Tolani Adedayo' now parse, which
+  the fuzzy member matcher resolves to the right members. Bonus fix:
+  answerText now unwraps {currency, amount} objects so Desired Loan
+  Amount shows '11000' instead of raw JSON in Submitted Answers.
+  Files: lib/flexxforms-loan-service.js.
+
 - **2026-12-08** - **Fuzzy member-name matching for guarantors and applicants.**
   OWNER REQUEST: guarantor names typed on the loan form rarely match the
   directory exactly (reversed order, nicknames, middle names, typos).
