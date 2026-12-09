@@ -836,15 +836,15 @@ async function getMasterDocBlocks(apiKey, masterDocId) {
   return entry;
 }
 
-/** Index a doc's fillable fields: slug -> [fieldIds], fid -> type. */
+/** Index a doc's fillable fields: slug -> [fieldIds], fid -> field meta. */
 function collectDocFields(blocks) {
   const idsBySlug = new Map();
-  const typeById = new Map();
-  const push = (slug, fid, type) => {
+  const fieldById = new Map();
+  const push = (slug, fid, field) => {
     if (!slug || !fid) return;
     if (!idsBySlug.has(slug)) idsBySlug.set(slug, []);
     if (!idsBySlug.get(slug).includes(fid)) idsBySlug.get(slug).push(fid);
-    if (type) typeById.set(fid, type);
+    if (field?.type) fieldById.set(fid, field);
   };
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b) continue;
@@ -852,13 +852,13 @@ function collectDocFields(blocks) {
       continue;
     }
     if ((b.type === "doc_field" || b.type === "form_field") && b.id) {
-      push(docLabelSlug(b.label || b.field?.label || b.preset || b.caption), b.id, b.field?.type || b.type);
+      push(docLabelSlug(b.label || b.field?.label || b.preset || b.caption), b.id, { type: b.field?.type || b.type, ...(b.field || {}) });
     }
     for (const [fid, f] of Object.entries(b.inlineFields || {})) {
-      push(docLabelSlug(f?.label || fid), fid, f?.type);
+      push(docLabelSlug(f?.label || fid), fid, f);
     }
   }
-  return { idsBySlug, typeById };
+  return { idsBySlug, fieldById };
 }
 
 function splitNameValue(full) {
@@ -871,15 +871,92 @@ function splitNameValue(full) {
   };
 }
 
+/** Currency words metadata for amount-in-words rendering (parity with
+ *  FlexxForms amountFieldValues: e.g. $1,000 -> "One Thousand Dollars Only"). */
+const DOC_AMOUNT_CURRENCIES = [
+  { code: "USD", symbol: "$", major: "dollar", majorPlural: "dollars", minor: "cent", minorPlural: "cents" },
+  { code: "NGN", symbol: "₦", major: "naira", majorPlural: "naira", minor: "kobo", minorPlural: "kobo" },
+  { code: "GBP", symbol: "£", major: "pound", majorPlural: "pounds", minor: "penny", minorPlural: "pence" },
+  { code: "EUR", symbol: "€", major: "euro", majorPlural: "euros", minor: "cent", minorPlural: "cents" },
+  { code: "JPY", symbol: "¥", major: "yen", majorPlural: "yen", minor: null, minorPlural: null, decimals: 0 },
+];
+
+const DOC_WORDS_ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+  "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const DOC_WORDS_TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+function docUnder1000ToWords(n) {
+  if (n === 0) return "";
+  if (n < 20) return DOC_WORDS_ONES[n];
+  if (n < 100) {
+    const t = Math.floor(n / 10);
+    const o = n % 10;
+    return o ? `${DOC_WORDS_TENS[t]}-${DOC_WORDS_ONES[o]}` : DOC_WORDS_TENS[t];
+  }
+  const h = Math.floor(n / 100);
+  const rest = n % 100;
+  return rest ? `${DOC_WORDS_ONES[h]} hundred ${docUnder1000ToWords(rest)}` : `${DOC_WORDS_ONES[h]} hundred`;
+}
+
+function docIntegerToWords(n) {
+  let num = Math.floor(Math.abs(Number(n) || 0));
+  if (num === 0) return "zero";
+  const parts = [];
+  for (const [scale, name] of [[1e12, "trillion"], [1e9, "billion"], [1e6, "million"], [1e3, "thousand"]]) {
+    if (num >= scale) {
+      parts.push(`${docUnder1000ToWords(Math.floor(num / scale))} ${name}`);
+      num %= scale;
+    }
+  }
+  if (num > 0) parts.push(docUnder1000ToWords(num));
+  return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function docTitleCaseWords(s) {
+  return String(s || "").split(" ").map((w) =>
+    w.includes("-")
+      ? w.split("-").map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1) : p)).join("-")
+      : (w ? w.charAt(0).toUpperCase() + w.slice(1) : w)
+  ).join(" ");
+}
+
+/** e.g. 1000 USD -> "One Thousand Dollars Only"; 1000.50 -> "...And Fifty Cents Only". */
+function docAmountToWords(amount, currencyCode) {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return "";
+  const meta = DOC_AMOUNT_CURRENCIES.find((c) => c.code === String(currencyCode || "USD").toUpperCase()) || DOC_AMOUNT_CURRENCIES[0];
+  const negative = n < 0;
+  const abs = Math.abs(n);
+  const decimals = meta.decimals === 0 ? 0 : 2;
+  const major = Math.floor(abs + 1e-9);
+  const minor = decimals === 0 ? 0 : Math.round((abs - major) * 100 + 1e-9);
+  let phrase = `${docIntegerToWords(major)} ${major === 1 ? meta.major : meta.majorPlural}`;
+  if (decimals > 0 && meta.minor && minor > 0) {
+    phrase += ` and ${docIntegerToWords(minor)} ${minor === 1 ? meta.minor : meta.minorPlural}`;
+  }
+  if (negative) phrase = `minus ${phrase}`;
+  return docTitleCaseWords(`${phrase} only`);
+}
+
+function docAmountSymbol(currency) {
+  return DOC_AMOUNT_CURRENCIES.find((c) => c.code === String(currency || "USD").toUpperCase())?.symbol || `${currency || ""} `;
+}
+
 /** Shape a semantic value into the structure the field type stores. */
-function shapeDocValue(type, raw, locale) {
+function shapeDocValue(field, raw, locale) {
+  const type = field?.type || field;
   if (raw == null || raw === "") return null;
   if (type === "name") return typeof raw === "string" ? splitNameValue(raw) : raw;
   if (type === "amount") {
     const n = Number(raw);
-    return Number.isFinite(n)
-      ? { amount: Math.round(n * 100) / 100, currency: locale?.currency || "USD" }
-      : raw;
+    if (!Number.isFinite(n)) return raw;
+    const currency = locale?.currency || "USD";
+    const amount = Math.round(n * 100) / 100;
+    const out = { amount, currency };
+    if (field?.translateAmountToWords) {
+      out.amountWords = docAmountToWords(amount, currency);
+    }
+    return out;
   }
   if (type === "phone" && typeof raw === "string") {
     return { number: raw, phoneCode: locale?.phoneCode || "+1" };
@@ -902,21 +979,22 @@ function shapeDocValue(type, raw, locale) {
  *  unfilled field is set null so stale master values do not leak into
  *  issued documents. */
 function mapLabelValuesToFieldIds(blocks, valuesByLabel, locale) {
-  const { idsBySlug, typeById } = collectDocFields(blocks);
+  const { idsBySlug, fieldById } = collectDocFields(blocks);
   const out = {};
   for (const [slug, value] of Object.entries(valuesByLabel)) {
     for (const fid of idsBySlug.get(slug) || []) {
-      out[fid] = shapeDocValue(typeById.get(fid), value, locale);
+      out[fid] = shapeDocValue(fieldById.get(fid), value, locale);
     }
   }
-  for (const fid of typeById.keys()) {
+  for (const fid of fieldById.keys()) {
     if (!(fid in out)) out[fid] = null;
   }
   return out;
 }
 
 /** Display text for a (possibly structured) doc field value in previews. */
-function displayDocValue(type, value) {
+function displayDocValue(field, value) {
+  const type = field?.type || field;
   if (value == null || value === "") return null;
   if (typeof value !== "object") return String(value);
   if (type === "name") {
@@ -924,10 +1002,15 @@ function displayDocValue(type, value) {
   }
   if (type === "amount") {
     const n = Number(value.amount);
-    const cur = value.currency === "NGN" ? "₦" : value.currency === "USD" ? "$" : `${value.currency || ""} `;
-    return Number.isFinite(n)
+    const cur = docAmountSymbol(value.currency);
+    let out = Number.isFinite(n)
       ? `${cur}${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
       : String(value.amount ?? "");
+    const words = field?.translateAmountToWords
+      ? (value.amountWords || docAmountToWords(n, value.currency))
+      : null;
+    if (words) out = `${out} (${words})`;
+    return out;
   }
   if (type === "address") {
     return [value.line1, value.line2, value.city, value.state, value.zip].filter(Boolean).join(", ");
@@ -955,7 +1038,7 @@ function escapeDocHtml(s) {
 }
 
 /** Replace [Label] placeholders in doc html with the resolved values. */
-function substituteDocInlineFields(html, fieldValues, typeById) {
+function substituteDocInlineFields(html, fieldValues, fieldById) {
   let out = String(html || "");
   for (const [fid, value] of Object.entries(fieldValues || {})) {
     const re = new RegExp(
@@ -966,7 +1049,7 @@ function substituteDocInlineFields(html, fieldValues, typeById) {
       out = out.replace(re, (_m, open, close) => `${open}<span class="ff-doc-empty">(blank)</span>${close}`);
       continue;
     }
-    const display = displayDocValue(typeById?.get(fid), value);
+    const display = displayDocValue(fieldById?.get(fid), value);
     if (display == null || display === "") continue;
     const fill = `<span class="ff-doc-fill">${escapeDocHtml(display)}</span>`;
     out = out.replace(re, (_m, open, close) => `${open}${fill}${close}`);
@@ -983,25 +1066,25 @@ function signerForCaption(signers, caption) {
 }
 
 /** Render a document's blocks to preview HTML with prefilled values highlighted. */
-function renderLoanDocPreviewHtml(blocks, fieldValues, signers, typeById) {
+function renderLoanDocPreviewHtml(blocks, fieldValues, signers, fieldById) {
   const parts = [];
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || DOC_PREVIEW_SKIP_TYPES.has(b.type)) continue;
     if (b.type === "rich_text" || b.type === "content") {
-      parts.push(`<div class="ff-doc-block">${substituteDocInlineFields(b.html || b.content || "", fieldValues, typeById)}</div>`);
+      parts.push(`<div class="ff-doc-block">${substituteDocInlineFields(b.html || b.content || "", fieldValues, fieldById)}</div>`);
     } else if (b.type === "table") {
       const headers = b.headersEnabled && Array.isArray(b.headers) ? b.headers : null;
       const rows = Array.isArray(b.rows) ? b.rows : [];
       const headHtml = headers
         ? `<thead><tr>${headers
-            .map((h) => `<th>${substituteDocInlineFields(h, fieldValues, typeById)}</th>`)
+            .map((h) => `<th>${substituteDocInlineFields(h, fieldValues, fieldById)}</th>`)
             .join("")}</tr></thead>`
         : "";
       const bodyHtml = rows
         .map(
           (row) =>
             `<tr>${(Array.isArray(row) ? row : [])
-              .map((cell) => `<td>${substituteDocInlineFields(cell, fieldValues, typeById)}</td>`)
+              .map((cell) => `<td>${substituteDocInlineFields(cell, fieldValues, fieldById)}</td>`)
               .join("")}</tr>`
         )
         .join("");
@@ -1026,7 +1109,7 @@ function renderLoanDocPreviewHtml(blocks, fieldValues, signers, typeById) {
     } else if (b.type === "doc_field" || b.type === "form_field") {
       const label = b.label || b.field?.label || b.preset || b.caption || "Field";
       const value = fieldValues?.[b.id];
-      const display = displayDocValue(typeById?.get(b.id), value);
+      const display = displayDocValue(fieldById?.get(b.id), value);
       parts.push(
         `<div class="ff-doc-field"><span class="ff-doc-field-label">${escapeDocHtml(label)}</span>: ${display != null && display !== "" ? `<span class="ff-doc-fill">${escapeDocHtml(display)}</span>` : `<span class="ff-doc-empty">(blank)</span>`}</div>`
       );
@@ -1084,7 +1167,7 @@ async function previewLoanSigningDocuments({ slug, applicationId, overrides = {}
       guarantorMemberId: spec.guarantorMemberId,
     });
     const { blocks, name } = await getMasterDocBlocks(ff.apiKey, spec.masterId);
-    const { typeById } = collectDocFields(blocks);
+    const { fieldById } = collectDocFields(blocks);
     const fieldValues = mapLabelValuesToFieldIds(
       blocks,
       buildLoanDocLabelValues({ loan, borrower, guarantor, slug }),
@@ -1097,7 +1180,7 @@ async function previewLoanSigningDocuments({ slug, applicationId, overrides = {}
       guarantorName: guarantor?.name || null,
       signers: signers.map((s) => ({ role: s.role, name: s.name, email: s.email })),
       filledFields: Object.values(fieldValues).filter((v) => v != null).length,
-      html: renderLoanDocPreviewHtml(blocks, fieldValues, signers, typeById),
+      html: renderLoanDocPreviewHtml(blocks, fieldValues, signers, fieldById),
     });
   }
   return {
