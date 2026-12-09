@@ -183,6 +183,27 @@ function registerFlexxFormsRoutes(app) {
   );
 
   app.post(
+    "/api/flexxforms/loan-applications/:id/preview-documents",
+    requireAuth,
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const slug = requestOrgSlug(req);
+        const { previewLoanSigningDocuments } = require("./flexxforms-service");
+        const result = await previewLoanSigningDocuments({
+          slug,
+          applicationId: Number(req.params.id),
+          overrides: req.body || {},
+          sessionUser: req.user || null,
+        });
+        res.json({ success: true, ...result });
+      } catch (err) {
+        res.status(err.status || 400).json({ error: err.message });
+      }
+    }
+  );
+
+  app.post(
     "/api/flexxforms/loan-applications/:id/offer-terms",
     requireAuth,
     requireAdmin,

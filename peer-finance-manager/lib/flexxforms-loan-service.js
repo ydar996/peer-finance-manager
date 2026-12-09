@@ -848,6 +848,48 @@ function previewLoanTerms(applicationId, overrides = {}) {
   return { applicationId: Number(applicationId), borrowerId, terms };
 }
 
+/** Inputs for the signing-document preview: the same borrower/guarantor/terms
+ *  resolution approval will use, without creating a loans row. */
+function resolveLoanDocPreviewInputs(applicationId, overrides = {}) {
+  const row = getLoanApplicationRow(applicationId);
+  if (!row) {
+    const err = new Error("Loan application not found");
+    err.status = 404;
+    throw err;
+  }
+  let payload = {};
+  try {
+    payload = JSON.parse(row.payloadJson || "{}");
+  } catch {
+    payload = {};
+  }
+  const parsed = parseFlexxFormsLoanPayload(payload);
+  const terms = presentTerms(parseTermsJson(row.termsJson));
+  const borrowerId = Number(overrides.borrowerId || row.memberId);
+  if (!borrowerId) {
+    const err = new Error("Link an active borrower member before previewing documents");
+    err.status = 400;
+    throw err;
+  }
+  const guarantor1Id =
+    Number(overrides.guarantor1Id || terms?.guarantor1Id) ||
+    resolveGuarantorId(null, parsed.guarantor1Name);
+  const guarantor2Id =
+    Number(overrides.guarantor2Id || terms?.guarantor2Id) ||
+    resolveGuarantorId(null, parsed.guarantor2Name);
+  return {
+    applicationId: Number(applicationId),
+    borrowerId,
+    guarantor1Id: guarantor1Id || null,
+    guarantor2Id: guarantor2Id || null,
+    coveredByDeposits: terms?.coveredByDeposits === true,
+    principal: overrides.principal ?? terms?.principal ?? parsed.principal ?? null,
+    annualRate: overrides.annualRate ?? overrides.annualRatePercent ?? terms?.annualRate ?? null,
+    termMonths: overrides.termMonths ?? terms?.termMonths ?? parsed.termMonths ?? DEFAULT_LOAN_TERM_MONTHS,
+    startDate: (overrides.startDate || terms?.startDate || parsed.startDate || null)?.slice?.(0, 10) || null,
+  };
+}
+
 async function offerLoanTerms(applicationId, offeredByUserId, overrides = {}) {
   const db = getDb();
   ensureMembershipApplicationSchema(db);
@@ -1186,6 +1228,7 @@ module.exports = {
   linkLoanApplicationMember,
   claimLoanApplicationForMember,
   previewLoanTerms,
+  resolveLoanDocPreviewInputs,
   offerLoanTerms,
   acceptLoanTerms,
   rejectLoanTerms,

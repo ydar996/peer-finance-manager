@@ -12275,8 +12275,10 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
         <select name="guarantor2Id">${guarantorOptions(g2Sel)}</select>
       </label>
       <div class="ff-loan-terms-preview">${terms.schedule ? renderLoanTermsSummaryHtml(terms) : ""}</div>
+      <div class="ff-loan-docs-preview"></div>
       <div class="panel-head-actions">
         <button type="button" class="btn ff-preview-loan-terms">Preview Schedule</button>
+        <button type="button" class="btn ff-preview-loan-docs">Preview Signing Documents</button>
         <button type="submit" class="btn primary">Send Terms to Member</button>
         <button type="button" class="btn ff-cancel-loan-approve">Cancel</button>
       </div>
@@ -12292,6 +12294,42 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
     startDate: form.startDate.value,
     guarantor1Id: Number(form.guarantor1Id.value) || null,
     guarantor2Id: Number(form.guarantor2Id.value) || null,
+  });
+  host.querySelector(".ff-preview-loan-docs")?.addEventListener("click", async () => {
+    const form = host.querySelector("form");
+    if (!form) return;
+    const btn = host.querySelector(".ff-preview-loan-docs");
+    const pane = host.querySelector(".ff-loan-docs-preview");
+    try {
+      if (btn) btn.disabled = true;
+      const res = await fetch(`/api/flexxforms/loan-applications/${applicationId}/preview-documents`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(collectBody(form)),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Preview failed");
+      const docs = data.documents || [];
+      if (pane) {
+        pane.innerHTML = docs.length
+          ? docs
+              .map(
+                (d) => `<div class="ff-doc-preview-card">
+                  <p class="ff-doc-preview-head">${escapeHtml(d.name)}${d.guarantorName ? ` <span class="subtle">for ${escapeHtml(d.guarantorName)}</span>` : ""}</p>
+                  <p class="subtle">Signers: ${d.signers.map((s) => `${escapeHtml(s.name)} (${escapeHtml(s.role)})`).join(", ")} &middot; ${d.filledFields} fields prefilled</p>
+                  <div class="ff-doc-preview-body">${d.html}</div>
+                </div>`
+              )
+              .join("")
+          : '<p class="hint">No signing documents are configured yet. Set the Guarantor and Borrower Master Document Ids above, then preview again.</p>';
+      }
+      setFormStatus(status, docs.length ? "Document preview ready: prefilled fields are highlighted." : "No master documents configured.", true);
+    } catch (err) {
+      if (pane) pane.innerHTML = "";
+      setFormStatus(status, err.message || "Document preview failed", false);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
   host.querySelector(".ff-preview-loan-terms")?.addEventListener("click", async () => {
     const form = host.querySelector("form");

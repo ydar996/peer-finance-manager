@@ -742,19 +742,23 @@ function buildLoanDocLabelValues({ loan, borrower, guarantor, slug }) {
 const DOC_FIELD_ID_CACHE = new Map();
 const DOC_FIELD_ID_TTL_MS = 10 * 60 * 1000;
 
-/** Fetch master doc blocks and resolve label-slug values to real field ids. */
-async function resolveDocFieldValues(apiKey, masterDocId, valuesByLabel) {
-  if (!Object.keys(valuesByLabel).length) return {};
-  let blocks = DOC_FIELD_ID_CACHE.get(masterDocId)?.blocks;
-  const cachedAt = DOC_FIELD_ID_CACHE.get(masterDocId)?.at || 0;
-  if (!blocks || Date.now() - cachedAt > DOC_FIELD_ID_TTL_MS) {
-    const doc = await flexxformsFetch(
-      `/integrations/documents/${encodeURIComponent(masterDocId)}`,
-      { apiKey }
-    );
-    blocks = doc?.blocks || doc?.document?.blocks || [];
-    DOC_FIELD_ID_CACHE.set(masterDocId, { blocks, at: Date.now() });
+async function getMasterDocBlocks(apiKey, masterDocId) {
+  const cached = DOC_FIELD_ID_CACHE.get(masterDocId);
+  if (cached?.blocks && Date.now() - cached.at <= DOC_FIELD_ID_TTL_MS) {
+    return cached;
   }
+  const doc = await flexxformsFetch(
+    `/integrations/documents/${encodeURIComponent(masterDocId)}`,
+    { apiKey }
+  );
+  const blocks = doc?.blocks || doc?.document?.blocks || [];
+  const entry = { blocks, name: doc?.name || doc?.document?.name || null, at: Date.now() };
+  DOC_FIELD_ID_CACHE.set(masterDocId, entry);
+  return entry;
+}
+
+/** Map label-slug values to real field ids on the doc's blocks. */
+function mapLabelValuesToFieldIds(blocks, valuesByLabel) {
   const idsBySlug = new Map();
   const push = (slug, fid) => {
     if (!slug || !fid) return;
@@ -778,6 +782,169 @@ async function resolveDocFieldValues(apiKey, masterDocId, valuesByLabel) {
     for (const fid of idsBySlug.get(slug) || []) out[fid] = value;
   }
   return out;
+}
+
+/** Fetch master doc blocks and resolve label-slug values to real field ids. */
+async function resolveDocFieldValues(apiKey, masterDocId, valuesByLabel) {
+  if (!Object.keys(valuesByLabel).length) return {};
+  const { blocks } = await getMasterDocBlocks(apiKey, masterDocId);
+  return mapLabelValuesToFieldIds(blocks, valuesByLabel);
+}
+
+const DOC_PREVIEW_SKIP_TYPES = new Set(["logo", "letterhead", "page_break", "spacer", "divider"]);
+
+function escapeDocHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Replace [Label] placeholders in doc html with the resolved values. */
+function substituteDocInlineFields(html, fieldValues) {
+  let out = String(html || "");
+  for (const [fid, value] of Object.entries(fieldValues || {})) {
+    if (value == null || value === "") continue;
+    const re = new RegExp(
+      `(<span[^>]*data-doc-inline-field="${fid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>)[\\s\\S]*?(</span>)`,
+      "g"
+    );
+    out = out.replace(re, `$1<span class="ff-doc-fill">${escapeDocHtml(value)}</span>$2`);
+  }
+  return out;
+}
+
+function signerForCaption(signers, caption) {
+  const cap = String(caption || "").toLowerCase();
+  const match = (signers || []).find(
+    (s) => s?.role && cap.includes(String(s.role).toLowerCase())
+  );
+  return match || (signers || [])[0] || null;
+}
+
+/** Render a document's blocks to preview HTML with prefilled values highlighted. */
+function renderLoanDocPreviewHtml(blocks, fieldValues, signers) {
+  const parts = [];
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    if (!b || DOC_PREVIEW_SKIP_TYPES.has(b.type)) continue;
+    if (b.type === "rich_text" || b.type === "content") {
+      parts.push(`<div class="ff-doc-block">${substituteDocInlineFields(b.html || b.content || "", fieldValues)}</div>`);
+    } else if (b.type === "table") {
+      const headers = b.headersEnabled && Array.isArray(b.headers) ? b.headers : null;
+      const rows = Array.isArray(b.rows) ? b.rows : [];
+      const headHtml = headers
+        ? `<thead><tr>${headers
+            .map((h) => `<th>${substituteDocInlineFields(h, fieldValues)}</th>`)
+            .join("")}</tr></thead>`
+        : "";
+      const bodyHtml = rows
+        .map(
+          (row) =>
+            `<tr>${(Array.isArray(row) ? row : [])
+              .map((cell) => `<td>${substituteDocInlineFields(cell, fieldValues)}</td>`)
+              .join("")}</tr>`
+        )
+        .join("");
+      parts.push(`<table class="ff-doc-table${b.showBorders ? " bordered" : ""}">${headHtml}<tbody>${bodyHtml}</tbody></table>`);
+    } else if (b.type === "signature_row") {
+      const slots = (Array.isArray(b.slots) ? b.slots : []).filter(Boolean);
+      parts.push(
+        `<div class="ff-doc-sig-row">${slots
+          .map((s) => {
+            const caption = s.caption || s.titleLine || "Signer";
+            const signer = signerForCaption(signers, caption);
+            return `<div class="ff-doc-sig-slot"><div class="ff-doc-sig-line"></div><div class="ff-doc-sig-caption">${escapeDocHtml(caption)}</div><div class="ff-doc-sig-name">${escapeDocHtml(signer?.name || "")}</div></div>`;
+          })
+          .join("")}</div>`
+      );
+    } else if (b.type === "signature") {
+      const caption = b.caption || b.titleLine || "Signer";
+      const signer = signerForCaption(signers, caption);
+      parts.push(
+        `<div class="ff-doc-sig-slot"><div class="ff-doc-sig-line"></div><div class="ff-doc-sig-caption">${escapeDocHtml(caption)}</div><div class="ff-doc-sig-name">${escapeDocHtml(signer?.name || "")}</div></div>`
+      );
+    } else if (b.type === "doc_field" || b.type === "form_field") {
+      const label = b.label || b.field?.label || b.preset || b.caption || "Field";
+      const value = fieldValues?.[b.id];
+      parts.push(
+        `<div class="ff-doc-field"><span class="ff-doc-field-label">${escapeDocHtml(label)}</span>: ${value != null && value !== "" ? `<span class="ff-doc-fill">${escapeDocHtml(value)}</span>` : `<span class="ff-doc-empty">(blank)</span>`}</div>`
+      );
+    } else if (b.type === "page_initials") {
+      const caption = b.caption || b.label || "Initials";
+      const signer = signerForCaption(signers, caption);
+      parts.push(
+        `<div class="ff-doc-field"><span class="ff-doc-field-label">${escapeDocHtml(caption)}</span>: <span class="ff-doc-empty">(${escapeDocHtml(signer?.name || "signer")} initials)</span></div>`
+      );
+    }
+  }
+  return parts.join("");
+}
+
+/** Dry-run of what issueLoanDocument will send: same signers + prefilled fields,
+ *  rendered as preview HTML. Creates nothing and notifies nobody. */
+async function previewLoanSigningDocuments({ slug, applicationId, overrides = {}, sessionUser = null }) {
+  const ff = getOrganizationFlexxForms(slug);
+  if (!ff?.apiKey) throw new Error("FlexxForms is not set up for this Cooperative yet");
+  const { resolveLoanDocPreviewInputs } = require("./flexxforms-loan-service");
+  const inputs = resolveLoanDocPreviewInputs(applicationId, overrides);
+  const loan = {
+    id: null,
+    borrowerId: inputs.borrowerId,
+    guarantor1Id: inputs.coveredByDeposits ? null : inputs.guarantor1Id,
+    guarantor2Id: inputs.coveredByDeposits ? null : inputs.guarantor2Id,
+    principal: inputs.principal,
+    annualRate: inputs.annualRate,
+    termMonths: inputs.termMonths,
+    startDate: inputs.startDate,
+  };
+  const docs = [];
+  const borrower = memberSignerInfo(loan.borrowerId);
+  const specs = [];
+  if (ff.borrowerMasterDocId) {
+    specs.push({ purpose: "borrower", masterId: ff.borrowerMasterDocId, guarantorMemberId: null });
+  }
+  if (ff.guarantorMasterDocId) {
+    const seen = new Set();
+    for (const gid of [loan.guarantor1Id, loan.guarantor2Id].map(Number).filter((n) => Number.isInteger(n) && n > 0)) {
+      if (seen.has(gid)) continue;
+      seen.add(gid);
+      specs.push({ purpose: "guarantor", masterId: ff.guarantorMasterDocId, guarantorMemberId: gid });
+    }
+  }
+  for (const spec of specs) {
+    const guarantor = spec.guarantorMemberId ? memberSignerInfo(spec.guarantorMemberId) : null;
+    const signers = buildDocSigners({
+      purpose: spec.purpose,
+      loan,
+      slug,
+      sessionUser,
+      guarantorMemberId: spec.guarantorMemberId,
+    });
+    const { blocks, name } = await getMasterDocBlocks(ff.apiKey, spec.masterId);
+    const fieldValues = mapLabelValuesToFieldIds(
+      blocks,
+      buildLoanDocLabelValues({ loan, borrower, guarantor, slug })
+    );
+    docs.push({
+      purpose: spec.purpose,
+      masterDocumentId: spec.masterId,
+      name: name || (spec.purpose === "guarantor" ? "Personal Loan Guaranty Agreement" : "Personal Loan Agreement"),
+      guarantorName: guarantor?.name || null,
+      signers: signers.map((s) => ({ role: s.role, name: s.name, email: s.email })),
+      filledFields: Object.keys(fieldValues).length,
+      html: renderLoanDocPreviewHtml(blocks, fieldValues, signers),
+    });
+  }
+  return {
+    applicationId: inputs.applicationId,
+    configured: {
+      borrowerMasterDocId: Boolean(ff.borrowerMasterDocId),
+      guarantorMasterDocId: Boolean(ff.guarantorMasterDocId),
+      autoIssueLoanDocs: ff.autoIssueLoanDocs === true,
+    },
+    documents: docs,
+  };
 }
 
 function computeLoanSigningState(slug, loanId) {
@@ -1542,6 +1709,7 @@ module.exports = {
   createLoanAgreementDocument,
   issueAllLoanDocuments,
   maybeAutoIssueLoanDocuments,
+  previewLoanSigningDocuments,
   refreshLoanDocumentStatuses,
   computeLoanSigningState,
   listLoanDocumentRows,

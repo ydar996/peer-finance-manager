@@ -175,6 +175,30 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Preview Signing Documents before firing.**
+  OWNER REQUEST: 'Can I see what the prefilled forms look like before
+  they are fired off? I think it is fair to see a preview.' New
+  POST /api/flexxforms/loan-applications/:id/preview-documents does a
+  dry run: resolveLoanDocPreviewInputs (flexxforms-loan-service)
+  rebuilds the borrower/guarantor/terms resolution approval will use
+  (form overrides > stored terms > parsed payload) without creating a
+  loans row; previewLoanSigningDocuments (flexxforms-service) then
+  fetches each master doc's blocks, resolves label slugs to field ids
+  (getMasterDocBlocks cached + mapLabelValuesToFieldIds, refactored out
+  of resolveDocFieldValues), and renderLoanDocPreviewHtml emits the doc
+  html with prefilled values highlighted in place (rich_text inline
+  spans, table cells, signature_row slots matched to signers by
+  caption, doc_field/form_field, page_initials; logo/letterhead/
+  page_break skipped). Verified against the real Agreement blocks: 15
+  fields fill; remaining placeholders are fields PFM has no data for
+  (Lender address/phone, Borrower SSN, Late Fee - signers complete
+  those). UI: 'Preview Signing Documents' button in the Offer/Review
+  Terms form renders each doc in a scrollable card listing signers and
+  prefilled-field count. Nothing is created or sent. Org context is
+  ambient via requireAuth runWithOrg; route mirrors preview-terms.
+  Files: lib/flexxforms-service.js, lib/flexxforms-loan-service.js,
+  lib/flexxforms-routes.js, public/app.js, public/styles.css.
+
 - **2026-12-08** - **Forms & Documents: darker section heads, concluded lists at page bottom.**
   OWNER REQUEST: (a) section headers should read darker than the text
   under them - 'Form & Document Ids', 'Membership Applications', and
