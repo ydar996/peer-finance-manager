@@ -1196,7 +1196,7 @@ async function previewLoanSigningDocuments({ slug, applicationId, overrides = {}
       masterDocumentId: spec.masterId,
       name: name || (spec.purpose === "guarantor" ? "Personal Loan Guaranty Agreement" : "Personal Loan Agreement"),
       guarantorName: guarantor?.name || null,
-      signers: signers.map((s) => ({ role: s.role, name: s.name, email: s.email })),
+      signers: signers.map((s) => ({ role: s.role, name: s.name, email: s.email, viaName: s.notifyName || null })),
       filledFields: Object.values(fieldValues).filter((v) => v != null).length,
       html: renderLoanDocPreviewHtml(blocks, fieldValues, signers, fieldById),
     });
@@ -1335,15 +1335,19 @@ function buildDocSigners({ purpose, loan, slug, sessionUser, guarantorMemberId }
 
 /** The Cooperative's document signatory: the first configured member in
  *  docSignatoryMemberIds, else the acting admin (legacy behavior). The
- *  memberId lets the signer receive the same portal/email signing notice. */
+ *  signatory executes on behalf of the Cooperative, so the Lender name on
+ *  the document is the organization, not the person; notifyName keeps the
+ *  member's own name for the signing-link notice. */
 function docLenderSigner(slug, sessionUser) {
+  const org = slug ? getOrganization(slug) : null;
+  const entityName = org?.name || "Cooperative";
   const ff = slug ? getOrganizationFlexxForms(slug) : null;
   for (const id of Array.isArray(ff?.docSignatoryMemberIds) ? ff.docSignatoryMemberIds : []) {
     const m = memberSignerInfo(id);
-    if (m) return { role: "Lender", name: m.name, email: m.email, memberId: m.memberId };
+    if (m) return { role: "Lender", name: entityName, email: m.email, memberId: m.memberId, notifyName: m.name };
   }
   const exco = excoSignerInfo(slug, sessionUser);
-  return { role: "Lender", name: exco.name, email: exco.email };
+  return { role: "Lender", name: entityName, email: exco.email };
 }
 
 async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMemberId = null, applicationId = null } = {}) {
@@ -1413,6 +1417,7 @@ async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMe
     ...s,
     name: s?.name || signers[i]?.name || null,
     memberId: signers[i]?.memberId ?? s.memberId ?? null,
+    notifyName: signers[i]?.notifyName || s?.notifyName || null,
   }));
   const iframeUrl = embedUrl || signUrl || null;
   db.prepare(
@@ -1451,7 +1456,7 @@ async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMe
     try {
       await notifyLoanDocumentSigner({
         memberId: s.memberId,
-        signerName: s.name,
+        signerName: s.notifyName || s.name,
         borrowerName: borrower?.name,
         documentName,
         signingUrl: s.signingUrl,

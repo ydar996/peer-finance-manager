@@ -175,6 +175,13 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-09** - **Lender signer is the entity, not the person.**
+  docLenderSigner now sets the Lender signer's name to the organization
+  name (the Cooperative is the lending party; the signatory executes on
+  its behalf). The signatory's own name is kept as notifyName for the
+  signing-link email/portal greeting and shown in the preview card as
+  '(signatory X)'. Legacy fallback path also uses the org name now.
+
 - **2026-12-09** - **Cooperative Document Signatories (Executive Committee).**
   New org column doc_signatory_member_ids (JSON array, ordered; index 0
   is the acting signatory). New controls on the Forms & Documents
