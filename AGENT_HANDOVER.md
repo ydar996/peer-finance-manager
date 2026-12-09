@@ -175,6 +175,19 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Forms & Documents: darker section heads, concluded lists at page bottom.**
+  OWNER REQUEST: (a) section headers should read darker than the text
+  under them - 'Form & Document Ids', 'Membership Applications', and
+  'Loan Applications' now use .section-subhead (#0f172a, 700) while the
+  descriptions under them stay .subtle gray. (b) concluded applications
+  move to the bottom of the page in order of relevance - both
+  ff-concluded-toggle details (membership then loan) render into a new
+  .ff-concluded-section placed after the Loan Applications list with a
+  top border (only when concluded cards exist; :has() guard). Card
+  action listeners now bind via the shared parent container so
+  concluded cards keep working. Files: public/index.html,
+  public/app.js, public/styles.css.
+
 - **2026-12-08** - **Auto-issue checkbox layout on Forms & Documents.**
   OWNER REPORT: the long auto-issue description wrapped early in the
   wide panel. Cause: the settings form reused .cooperative-meeting-form

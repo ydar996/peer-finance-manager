@@ -1201,7 +1201,7 @@
             </div>
             <div id="flexxformsFormsPicker" class="flexxforms-catalog-list"></div>
           </section>
-          <p class="subtle flexxforms-manual-ids-head">Form &amp; Document Ids</p>
+          <p class="subtle section-subhead flexxforms-manual-ids-head">Form &amp; Document Ids</p>
           <form id="flexxformsSettingsForm" class="entry-form flexxforms-settings-form">
             <label>Membership Form Id
               <input type="text" id="ffMembershipFormId" placeholder="UUID from FlexxForms" />
@@ -1222,13 +1222,17 @@
             <p class="hint checkbox-hint">When a loan application is approved, automatically create the Personal Loan Agreement and one Personal Loan Guaranty per named guarantor, each countersigned by the approving administrator. Disbursement stays blocked until every document is fully signed.</p>
             <button type="submit" class="btn primary">Save Form &amp; Document Ids</button>
           </form>
-          <p class="subtle" style="margin-top: 12px;">Membership Applications</p>
+          <p class="subtle section-subhead" style="margin-top: 12px;">Membership Applications</p>
           <p class="subtle">When You Click Accept Member, PFM Creates Their Portal Login, Emails a Welcome Message with the Temporary Password When Possible, and Adds Them to Members &amp; Accounts. The First Deposit Automatically Deducts the Agreed Membership Fee; the Contributions Account Keeps the Extra. Verify Deposits only if no deposit is on the books yet. Use Disregard Application for a mistaken or duplicate submission. Saving a profile does not accept the member or clear the (1) badge.</p>
           <div id="memberApprovalLoginResult" class="member-password-reset-result hidden"></div>
           <div id="flexxformsApplicationsList" class="flexxforms-applications-list"><p class="hint">None yet</p></div>
-          <p class="subtle" style="margin-top: 1.25rem;">Loan Applications</p>
+          <p class="subtle section-subhead" style="margin-top: 1.25rem;">Loan Applications</p>
           <p class="subtle">Completed Loan Forms Appear Here. Offer a Repayment Schedule First. The Member Must Click Accept Terms in the Portal Before You Can Approve. Amounts Covered by the Member's Contributions Need No Guarantor.</p>
           <div id="flexxformsLoanApplicationsList" class="flexxforms-applications-list"><p class="hint">None yet</p></div>
+          <div class="ff-concluded-section">
+            <div id="flexxformsMembershipConcluded"></div>
+            <div id="flexxformsLoanConcluded"></div>
+          </div>
           <p id="flexxformsFormsStatus" class="status"></p>
         </div>
       </section>

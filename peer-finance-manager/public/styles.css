@@ -16,6 +16,12 @@ h1 { margin: 0 0 4px; font-size: 28px; }
   font-size: 13px;
   line-height: 1.45;
 }
+.section-subhead {
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
 
 /* Section headers sit above description/subtle text in size and weight */
 .section-title,
@@ -206,6 +212,12 @@ h1 { margin: 0 0 4px; font-size: 28px; }
 
 .ff-concluded-toggle > .flexxforms-applications-list {
   margin-top: 8px;
+}
+
+.ff-concluded-section:has(.ff-concluded-toggle) {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
 }
 
 .flexxforms-manual-ids-head {

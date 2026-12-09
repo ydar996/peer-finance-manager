@@ -11554,31 +11554,34 @@ async function loadFlexxFormsApplications() {
     const concludedMembershipStatuses = new Set(["deposits_verified", "approved", "rejected", "duplicate"]);
     const activeApps = apps.filter((a) => !concludedMembershipStatuses.has(a.status));
     const concludedApps = apps.filter((a) => concludedMembershipStatuses.has(a.status));
-    list.innerHTML =
-      (activeApps.length
-        ? activeApps.map(renderMembershipApplicationCard).join("")
-        : '<p class="hint">No Membership Applications Waiting for Review.</p>') +
-      (concludedApps.length
+    list.innerHTML = activeApps.length
+      ? activeApps.map(renderMembershipApplicationCard).join("")
+      : '<p class="hint">No Membership Applications Waiting for Review.</p>';
+    const membershipConcluded = $("#flexxformsMembershipConcluded");
+    if (membershipConcluded) {
+      membershipConcluded.innerHTML = concludedApps.length
         ? `<details class="ff-concluded-toggle"><summary>Concluded Applications (${concludedApps.length})</summary><div class="flexxforms-applications-list">${concludedApps
             .map(renderMembershipApplicationCard)
             .join("")}</div></details>`
-        : "");
-    list.querySelectorAll(".ff-approve-application").forEach((btn) => {
+        : "";
+    }
+    const bindScope = list.parentElement || list;
+    bindScope.querySelectorAll(".ff-approve-application").forEach((btn) => {
       btn.addEventListener("click", () => approveFlexxFormsApplication(btn.dataset.id));
     });
-    list.querySelectorAll(".ff-verify-deposits").forEach((btn) => {
+    bindScope.querySelectorAll(".ff-verify-deposits").forEach((btn) => {
       btn.addEventListener("click", () => verifyFlexxFormsDeposits(btn.dataset.id));
     });
-    list.querySelectorAll(".ff-reprocess-application").forEach((btn) => {
+    bindScope.querySelectorAll(".ff-reprocess-application").forEach((btn) => {
       btn.addEventListener("click", () => reprocessFlexxFormsApplication(btn.dataset.id));
     });
-    list.querySelectorAll(".ff-reject-application").forEach((btn) => {
+    bindScope.querySelectorAll(".ff-reject-application").forEach((btn) => {
       btn.addEventListener("click", () => rejectFlexxFormsApplication(btn.dataset.id));
     });
-    list.querySelectorAll(".ff-delete-application").forEach((btn) => {
+    bindScope.querySelectorAll(".ff-delete-application").forEach((btn) => {
       btn.addEventListener("click", () => deleteFlexxFormsApplication(btn.dataset.id));
     });
-    list.querySelectorAll(".ff-view-application-member").forEach((btn) => {
+    bindScope.querySelectorAll(".ff-view-application-member").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (btn.dataset.memberId) openMemberProfileEditor(Number(btn.dataset.memberId));
       });
@@ -12100,28 +12103,31 @@ async function loadFlexxFormsLoanApplications() {
     const concludedLoanStatuses = new Set(["approved", "rejected"]);
     const activeApps = apps.filter((a) => !concludedLoanStatuses.has(a.status));
     const concludedApps = apps.filter((a) => concludedLoanStatuses.has(a.status));
-    list.innerHTML =
-      (activeApps.length
-        ? activeApps.map(renderLoanApplicationCard).join("")
-        : '<p class="hint">No Loan Applications Waiting for Review.</p>') +
-      (concludedApps.length
+    list.innerHTML = activeApps.length
+      ? activeApps.map(renderLoanApplicationCard).join("")
+      : '<p class="hint">No Loan Applications Waiting for Review.</p>';
+    const loanConcluded = $("#flexxformsLoanConcluded");
+    if (loanConcluded) {
+      loanConcluded.innerHTML = concludedApps.length
         ? `<details class="ff-concluded-toggle"><summary>Concluded Loan Applications (${concludedApps.length})</summary><div class="flexxforms-applications-list">${concludedApps
             .map(renderLoanApplicationCard)
             .join("")}</div></details>`
-        : "");
-    list.querySelectorAll(".ff-open-loan-approve").forEach((btn) => {
+        : "";
+    }
+    const bindScope = list.parentElement || list;
+    bindScope.querySelectorAll(".ff-open-loan-approve").forEach((btn) => {
       btn.addEventListener("click", () => openFlexxFormsLoanApproveForm(btn.dataset.id));
     });
-    list.querySelectorAll(".ff-approve-loan-application").forEach((btn) => {
+    bindScope.querySelectorAll(".ff-approve-loan-application").forEach((btn) => {
       btn.addEventListener("click", () => approveFlexxFormsLoanApplication(btn.dataset.id));
     });
-    list.querySelectorAll(".ff-reject-loan-application").forEach((btn) => {
+    bindScope.querySelectorAll(".ff-reject-loan-application").forEach((btn) => {
       btn.addEventListener("click", () => rejectFlexxFormsLoanApplication(btn.dataset.id));
     });
-    list.querySelectorAll(".ff-delete-loan-application").forEach((btn) => {
+    bindScope.querySelectorAll(".ff-delete-loan-application").forEach((btn) => {
       btn.addEventListener("click", () => deleteFlexxFormsLoanApplication(btn.dataset.id));
     });
-    bindRepaymentPlanButtons(list);
+    bindRepaymentPlanButtons(bindScope);
   } catch {
     list.innerHTML = '<p class="hint">Unable to load loan applications</p>';
   }
