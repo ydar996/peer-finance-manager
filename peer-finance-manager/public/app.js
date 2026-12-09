@@ -11498,6 +11498,17 @@ async function loadFlexxFormsSettings() {
     if (venueCounty) venueCounty.value = s.docVenueCounty || "";
     const venueState = $("#ffDocVenueState");
     if (venueState) venueState.value = s.docVenueState || "";
+    for (const [id, key] of [
+      ["ffDocLenderAddress1", "docLenderAddress1"],
+      ["ffDocLenderAddress2", "docLenderAddress2"],
+      ["ffDocLenderCity", "docLenderCity"],
+      ["ffDocLenderState", "docLenderState"],
+      ["ffDocLenderZip", "docLenderZip"],
+      ["ffDocLenderPhone", "docLenderPhone"],
+    ]) {
+      const el = $(`#${id}`);
+      if (el) el.value = s[key] || "";
+    }
     const autoIssue = $("#ffAutoIssueLoanDocs");
     if (autoIssue) autoIssue.checked = s.autoIssueLoanDocs === true;
     refreshFlexxFormsAssignButtons();
@@ -12619,6 +12630,12 @@ $("#flexxformsSettingsForm")?.addEventListener("submit", async (e) => {
         borrowerMasterDocId: $("#ffBorrowerMasterDocId")?.value,
         docVenueCounty: $("#ffDocVenueCounty")?.value,
         docVenueState: $("#ffDocVenueState")?.value,
+        docLenderAddress1: $("#ffDocLenderAddress1")?.value,
+        docLenderAddress2: $("#ffDocLenderAddress2")?.value,
+        docLenderCity: $("#ffDocLenderCity")?.value,
+        docLenderState: $("#ffDocLenderState")?.value,
+        docLenderZip: $("#ffDocLenderZip")?.value,
+        docLenderPhone: $("#ffDocLenderPhone")?.value,
         autoIssueLoanDocs: $("#ffAutoIssueLoanDocs")?.checked === true,
       }),
     });
