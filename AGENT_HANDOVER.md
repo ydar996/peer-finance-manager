@@ -175,6 +175,19 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-09** - **Prefill signature name lines (fix 'Name is required' on submit).**
+  FlexxForms signature slots collect a printed signer name
+  ({slotId}__signerName in field_values); empty ones block submit with
+  'Name is required'. New signatureNameSlotValues() maps slot captions
+  to signer names (Borrower/Guarantor -> member, Lender -> org entity
+  name) and merges them into issueLoanDocument's fieldValues via
+  getMasterDocBlocks (resolveDocFieldValues removed, inlined). Also
+  patched the three ALREADY-ISSUED docs for Gbanju's loan (id 2) via
+  PATCH /api/integrations/documents/:id fieldValues. NOTE: FlexxForms'
+  mapPartnerSigners stores only {id, label, email} - the signer 'name'
+  we send is not persisted; the printed name on the signature line
+  comes entirely from __signerName field values.
+
 - **2026-12-09** - **Lender signer is the entity, not the person.**
   docLenderSigner now sets the Lender signer's name to the organization
   name (the Cooperative is the lending party; the signatory executes on
