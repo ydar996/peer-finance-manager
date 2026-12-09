@@ -175,6 +175,18 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-09** - **Restore amount-in-words on doc amount fields.**
+  FlexxForms amount fields flagged translateAmountToWords store
+  {amount, currency, amountWords} and display '$11,000 (Eleven
+  Thousand Dollars Only)'; PFM was sending {amount, currency} only and
+  previewing the figure alone. collectDocFields now indexes full field
+  meta per fid (fieldById, replacing typeById); shapeDocValue adds
+  amountWords when the flag is set; displayDocValue appends '(words)'.
+  Ported integerToWords/amountToWords from FlexxForms
+  frontend/src/lib/amountFieldValues.js (USD/NGN/GBP/EUR/JPY table).
+  Affects preview AND issued values since issue path uses the same
+  mapping.
+
 - **2026-12-09** - **Doc preview $-backreference bug + Cooperative address/phone config.**
   1. SUBSTITUTE BUG (owner-reported 'principal shows 1,000'):
      substituteDocInlineFields (lib/flexxforms-service.js) passed the
