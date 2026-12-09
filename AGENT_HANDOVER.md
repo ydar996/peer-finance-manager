@@ -175,6 +175,24 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **CONFIG FIX: correct master doc IDs saved + tab-persistence fix.**
+  OWNER REPORT: preview still showed stale sample data and 0 fields after
+  PR #50. Root cause was NOT code: the org had
+  guarantor_master_doc_id=9febb47a-7cb3-438e-9aff-9e3d8a61092c - a
+  DIFFERENT FlexxForms doc named 'Guarantor' (1 block, 0 inlineFields,
+  orphaned markup). Fixed via PUT /api/flexxforms/settings on prod:
+  guarantorMasterDocId=ca969f91-2e56-42de-8ecb-6dc35f9434f6,
+  borrowerMasterDocId=32f25979-3125-4fef-8884-c6ccd88e9c2d,
+  autoIssueLoanDocs=true. Verified live: Agreement 18 fills / Guaranty
+  15 fills x2 guarantors, 0 raw placeholders, no stale values.
+  LESSON: when preview shows stale doc text, check WHICH masterDocumentId
+  the org config points at before debugging the mapping.
+  ALSO: hard-refresh now restores the active tab - switchTab() writes
+  ?tab= into the URL via replaceState; applyRoleUi() honors it with a
+  role check (tabAllowedForRole). Session probe shows 'Checking Your
+  Session…' instead of a bare login form during cold starts.
+  Files: public/app.js.
+
 - **2026-12-08** - **Doc prefill: structured field values + stale-value clearing.**
   OWNER REPORT: preview showed the master doc's stale sample data
   ('Kelvin Amede' guarantor, '$5,000', 'Michael Anderson' values, wrong
