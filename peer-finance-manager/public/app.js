@@ -765,10 +765,14 @@ function applyRoleUi() {
     sessionRole.textContent = label ? `${label}:` : "";
   }
 
+  const requestedTab = new URLSearchParams(window.location.search).get("tab");
   if (isEmailNoticeStandalone() && role === "admin") {
     /* Standalone email notice tab: skip the default workspace tab. */
-  } else if (role === "member") switchTab("my-account");
-  else if (role === "admin" || role === "staff") switchTab("books");
+  } else if (role === "member") {
+    switchTab(requestedTab && tabAllowedForRole(requestedTab, role) ? requestedTab : "my-account");
+  } else if (role === "admin" || role === "staff") {
+    switchTab(requestedTab && tabAllowedForRole(requestedTab, role) ? requestedTab : "books");
+  }
 
   $("#appShell")?.classList.toggle("member-portal", role === "member");
 
@@ -794,6 +798,8 @@ async function restoreSession() {
   }
   // Always probe: the HttpOnly cookie may hold a live session even when no
   // in-memory token exists yet.
+  const probeStatus = document.querySelector(`[data-login-status="${portal}"]`);
+  if (probeStatus) probeStatus.textContent = "Checking Your Session…";
   try {
     const res = await fetch("/api/auth/me");
     const data = await res.json();
@@ -1744,6 +1750,22 @@ function formatDate(value) {
   });
 }
 
+function tabAllowedForRole(name, role) {
+  const btn = document.querySelector(`#mainTabs .tab[data-tab="${name}"]`);
+  if (!btn) return false;
+  const roles = (btn.dataset.roles || "").split(",").map((r) => r.trim());
+  return roles.includes(role);
+}
+
+function syncTabParam(name) {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("tab") === name) return;
+    url.searchParams.set("tab", name);
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch (_) {}
+}
+
 function switchTab(name, options = {}) {
   const sameTab = activeTab === name;
   closeBookDetail();
@@ -1800,6 +1822,7 @@ function switchTab(name, options = {}) {
   }
 
   activeTab = name;
+  syncTabParam(name);
 }
 
 document.querySelectorAll(".tab").forEach((btn) => {
