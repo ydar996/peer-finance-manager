@@ -887,6 +887,8 @@ function resolveLoanDocPreviewInputs(applicationId, overrides = {}) {
     annualRate: overrides.annualRate ?? overrides.annualRatePercent ?? terms?.annualRate ?? null,
     termMonths: overrides.termMonths ?? terms?.termMonths ?? parsed.termMonths ?? DEFAULT_LOAN_TERM_MONTHS,
     startDate: (overrides.startDate || terms?.startDate || parsed.startDate || null)?.slice?.(0, 10) || null,
+    monthlyPayment: overrides.monthlyPayment ?? terms?.monthlyPayment ?? null,
+    firstDueDate: overrides.firstDueDate ?? terms?.firstDueDate ?? null,
   };
 }
 

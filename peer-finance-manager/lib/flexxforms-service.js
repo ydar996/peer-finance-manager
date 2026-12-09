@@ -81,6 +81,8 @@ function ensureFlexxFormsSchema(db) {
   add(`ADD COLUMN flexxforms_provision_error TEXT`);
   add(`ADD COLUMN flexxforms_provisioned_at TEXT`);
   add(`ADD COLUMN loan_docs_auto_issue INTEGER NOT NULL DEFAULT 0`);
+  add(`ADD COLUMN doc_venue_county TEXT`);
+  add(`ADD COLUMN doc_venue_state TEXT`);
 }
 
 function ensureLoanDocumentSchema(db) {
@@ -152,6 +154,8 @@ function mapFlexxFormsRow(row) {
     provisionError: row.flexxforms_provision_error || null,
     provisionedAt: row.flexxforms_provisioned_at || null,
     autoIssueLoanDocs: Number(row.loan_docs_auto_issue) === 1,
+    docVenueCounty: row.doc_venue_county || null,
+    docVenueState: row.doc_venue_state || null,
   };
 }
 
@@ -164,7 +168,8 @@ function getOrganizationFlexxForms(slug) {
       `SELECT flexxforms_tenant_id, flexxforms_api_key, flexxforms_webhook_secret,
               flexxforms_admin_email, membership_form_id, loan_form_id,
               guarantor_master_doc_id, borrower_master_doc_id, flexxforms_temp_password,
-              flexxforms_provision_error, flexxforms_provisioned_at, loan_docs_auto_issue
+              flexxforms_provision_error, flexxforms_provisioned_at, loan_docs_auto_issue,
+              doc_venue_county, doc_venue_state
        FROM organizations WHERE slug = ?`
     )
     .get(normalized);
@@ -190,6 +195,8 @@ function updateOrganizationFlexxForms(slug, fields) {
     provisionError: "flexxforms_provision_error",
     provisionedAt: "flexxforms_provisioned_at",
     autoIssueLoanDocs: "loan_docs_auto_issue",
+    docVenueCounty: "doc_venue_county",
+    docVenueState: "doc_venue_state",
   };
 
   const sets = [];
@@ -253,6 +260,8 @@ function getFlexxFormsAdminView(slug, { consumeTempPassword = false, sessionUser
     guarantorMasterDocId: ff.guarantorMasterDocId || null,
     borrowerMasterDocId: ff.borrowerMasterDocId || null,
     autoIssueLoanDocs: ff.autoIssueLoanDocs === true,
+    docVenueCounty: ff.docVenueCounty || null,
+    docVenueState: ff.docVenueState || null,
     loginUrl: FLEXXFORMS_LOGIN_URL,
     embedBaseUrl: FLEXXFORMS_EMBED_BASE,
     membershipEmbedUrl: buildFlexxFormsEmbedUrl(ff.membershipFormId),
@@ -661,23 +670,6 @@ function docDateIso(value) {
   return d.toISOString().slice(0, 10);
 }
 
-function amortizedMonthlyPayment(principal, annualRatePercent, termMonths) {
-  const p = Number(principal) || 0;
-  const n = Math.max(1, Number(termMonths) || 12);
-  const r = (Number(annualRatePercent) || 0) / 100 / 12;
-  if (!p) return null;
-  const payment =
-    r === 0 ? p / n : (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-  return Math.round(payment * 100) / 100;
-}
-
-function firstRepaymentDate(startDate) {
-  const d = startDate ? new Date(startDate) : new Date();
-  if (Number.isNaN(d.getTime())) return null;
-  d.setDate(d.getDate() + 30);
-  return d.toISOString().slice(0, 10);
-}
-
 function docLabelSlug(label) {
   return String(label || "")
     .trim()
@@ -686,18 +678,44 @@ function docLabelSlug(label) {
     .replace(/^_+|_+$/g, "");
 }
 
+const DOC_DIAL_CODES = { US: "+1", NG: "+234" };
+
+/** Locale context for doc field values: currency, phone dial code, address
+ *  country - derived from the Cooperative's country profile. */
+function docLocaleFor(slug) {
+  const org = slug ? getOrganization(slug) : null;
+  const { getCountryProfileByCode } = require("./country-profile");
+  const profile = getCountryProfileByCode(org?.countryCode || "US");
+  return {
+    currency: profile.currency || "USD",
+    phoneCode: DOC_DIAL_CODES[profile.code] || "+1",
+    country: profile.name,
+    countryCode: profile.code,
+  };
+}
+
 /** Semantic values keyed by label slug variants (matches FlexxForms slugKey). */
 function buildLoanDocLabelValues({ loan, borrower, guarantor, slug }) {
   const borrowerProfile = memberProfileDetails(loan.borrowerId) || {};
   const guarantorProfile = guarantor ? memberProfileDetails(guarantor.memberId) || {} : {};
-  const address = (p) =>
-    [p.address1, p.address2, p.city, p.state, p.postalCode]
-      .map((s) => String(s || "").trim())
-      .filter(Boolean)
-      .join(", ");
   const org = slug ? getOrganization(slug) : null;
-  const monthlyPayment = amortizedMonthlyPayment(loan.principal, loan.annualRate, loan.termMonths);
-  const firstDue = firstRepaymentDate(loan.startDate);
+  const ff = slug ? getOrganizationFlexxForms(slug) : {};
+  const locale = docLocaleFor(slug);
+  const {
+    generateAmortizationSchedule,
+    summarizeSchedule,
+  } = require("./loan-service");
+  const { getMemberDepositAccountBalance } = require("./balance-service");
+  const schedule = generateAmortizationSchedule(
+    loan.principal,
+    loan.annualRate,
+    loan.termMonths,
+    loan.startDate
+  );
+  const scheduleSummary = summarizeSchedule(schedule) || {};
+  const monthlyPayment =
+    loan.monthlyPayment != null ? Number(loan.monthlyPayment) : scheduleSummary.monthlyPayment;
+  const firstDue = loan.firstDueDate || schedule[0]?.dueDate || null;
   const today = new Date().toISOString().slice(0, 10);
   const addrObj = (p) => {
     const o = {
@@ -706,19 +724,29 @@ function buildLoanDocLabelValues({ loan, borrower, guarantor, slug }) {
       city: String(p.city || "").trim(),
       state: String(p.state || "").trim(),
       zip: String(p.postalCode || "").trim(),
-      country: "Nigeria",
-      countryCode: "NG",
+      country: locale.country,
+      countryCode: locale.countryCode,
     };
     return o.line1 || o.city || o.state ? o : null;
   };
-  const phoneObj = (p) => (p.phone ? { number: String(p.phone), phoneCode: "+234" } : null);
+  const phoneObj = (p) =>
+    p.phone ? { number: String(p.phone), phoneCode: locale.phoneCode } : null;
   const borrowerAddr = addrObj(borrowerProfile);
   const borrowerPhone = phoneObj(borrowerProfile);
   const borrowerEmail = borrower?.email || borrowerProfile.email || null;
   const guarantorAddr = guarantor ? addrObj(guarantorProfile) : null;
   const guarantorPhone = guarantor ? phoneObj(guarantorProfile) : null;
+  const guarantorDeposits = guarantor?.memberId
+    ? getMemberDepositAccountBalance(guarantor.memberId)
+    : null;
   const orgEmail = org?.adminEmail || org?.admin_email || null;
   const spread = (...vals) => vals.find((v) => v != null && v !== "") ?? null;
+  const ratePercent =
+    loan.annualRate != null
+      ? Number(loan.annualRate) > 1
+        ? Number(loan.annualRate)
+        : Number(loan.annualRate) * 100
+      : null;
   const values = {};
   const put = (slugs, value) => {
     if (value == null || value === "") return;
@@ -737,18 +765,22 @@ function buildLoanDocLabelValues({ loan, borrower, guarantor, slug }) {
   put(["lender_s_name", "lenders_name", "lender_name"], org?.name || null);
   put(["lender_s_email", "lenders_email", "lender_email"], orgEmail);
   put(
-    ["borrowed_amount", "amount_to_borrow", "amount_requested", "guarantors_amount", "guarantor_s_amount", "loan_amount", "principal"],
+    ["borrowed_amount", "amount_to_borrow", "amount_requested", "loan_amount", "principal"],
     loan.principal
   );
-  put(["annual_rate", "interest_rate", "rate"], loan.annualRate);
+  put(
+    ["guarantors_amount", "guarantor_s_amount", "guarantor_contributions", "guarantor_balance"],
+    guarantorDeposits != null ? Number(guarantorDeposits) : null
+  );
+  put(["annual_rate", "interest_rate", "rate"], ratePercent);
   put(["total_installments", "number_of_installments"], loan.termMonths);
   put(["installment_amount", "monthly_payment"], monthlyPayment);
   put(["disbursement_date"], docDateIso(loan.startDate));
   put(["repayment_commencement_date", "first_repayment_date"], docDateIso(firstDue));
   put(["effective_date"], docDateIso(loan.startDate || today));
   put(["date"], docDateIso(today));
-  put(["county"], borrowerProfile.city || null);
-  put(["state"], borrowerProfile.state || null);
+  put(["county"], ff.docVenueCounty || null);
+  put(["state"], ff.docVenueState || null);
   return values;
 }
 
@@ -806,16 +838,26 @@ function splitNameValue(full) {
 }
 
 /** Shape a semantic value into the structure the field type stores. */
-function shapeDocValue(type, raw) {
+function shapeDocValue(type, raw, locale) {
   if (raw == null || raw === "") return null;
   if (type === "name") return typeof raw === "string" ? splitNameValue(raw) : raw;
   if (type === "amount") {
     const n = Number(raw);
-    return Number.isFinite(n) ? { amount: n, currency: "NGN" } : raw;
+    return Number.isFinite(n) ? { amount: n, currency: locale?.currency || "USD" } : raw;
   }
-  if (type === "phone" && typeof raw === "string") return { number: raw, phoneCode: "+234" };
+  if (type === "phone" && typeof raw === "string") {
+    return { number: raw, phoneCode: locale?.phoneCode || "+1" };
+  }
   if (type === "address" && typeof raw === "string") {
-    return { line1: raw, line2: "", city: "", state: "", zip: "", country: "Nigeria", countryCode: "NG" };
+    return {
+      line1: raw,
+      line2: "",
+      city: "",
+      state: "",
+      zip: "",
+      country: locale?.country || "United States",
+      countryCode: locale?.countryCode || "US",
+    };
   }
   return raw;
 }
@@ -823,12 +865,12 @@ function shapeDocValue(type, raw) {
 /** Map label-slug values to real field ids on the doc's blocks; every
  *  unfilled field is set null so stale master values do not leak into
  *  issued documents. */
-function mapLabelValuesToFieldIds(blocks, valuesByLabel) {
+function mapLabelValuesToFieldIds(blocks, valuesByLabel, locale) {
   const { idsBySlug, typeById } = collectDocFields(blocks);
   const out = {};
   for (const [slug, value] of Object.entries(valuesByLabel)) {
     for (const fid of idsBySlug.get(slug) || []) {
-      out[fid] = shapeDocValue(typeById.get(fid), value);
+      out[fid] = shapeDocValue(typeById.get(fid), value, locale);
     }
   }
   for (const fid of typeById.keys()) {
@@ -858,10 +900,10 @@ function displayDocValue(type, value) {
 }
 
 /** Fetch master doc blocks and resolve label-slug values to real field ids. */
-async function resolveDocFieldValues(apiKey, masterDocId, valuesByLabel) {
+async function resolveDocFieldValues(apiKey, masterDocId, valuesByLabel, locale) {
   if (!Object.keys(valuesByLabel).length) return {};
   const { blocks } = await getMasterDocBlocks(apiKey, masterDocId);
-  return mapLabelValuesToFieldIds(blocks, valuesByLabel);
+  return mapLabelValuesToFieldIds(blocks, valuesByLabel, locale);
 }
 
 const DOC_PREVIEW_SKIP_TYPES = new Set(["logo", "letterhead", "page_break", "spacer", "divider"]);
@@ -976,6 +1018,8 @@ async function previewLoanSigningDocuments({ slug, applicationId, overrides = {}
     annualRate: inputs.annualRate,
     termMonths: inputs.termMonths,
     startDate: inputs.startDate,
+    monthlyPayment: inputs.monthlyPayment,
+    firstDueDate: inputs.firstDueDate,
   };
   const docs = [];
   const borrower = memberSignerInfo(loan.borrowerId);
@@ -1004,7 +1048,8 @@ async function previewLoanSigningDocuments({ slug, applicationId, overrides = {}
     const { typeById } = collectDocFields(blocks);
     const fieldValues = mapLabelValuesToFieldIds(
       blocks,
-      buildLoanDocLabelValues({ loan, borrower, guarantor, slug })
+      buildLoanDocLabelValues({ loan, borrower, guarantor, slug }),
+      docLocaleFor(slug)
     );
     docs.push({
       purpose: spec.purpose,
@@ -1067,6 +1112,8 @@ function saveFormDocumentIds(slug, ids = {}) {
     "loanFormId",
     "guarantorMasterDocId",
     "borrowerMasterDocId",
+    "docVenueCounty",
+    "docVenueState",
   ]) {
     if (ids[key] !== undefined) {
       const value = String(ids[key] || "").trim();
@@ -1170,7 +1217,8 @@ async function issueLoanDocument(slug, loan, purpose, { sessionUser, guarantorMe
     fieldValues = await resolveDocFieldValues(
       ff.apiKey,
       masterId,
-      buildLoanDocLabelValues({ loan, borrower, guarantor, slug })
+      buildLoanDocLabelValues({ loan, borrower, guarantor, slug }),
+      docLocaleFor(slug)
     );
   } catch (err) {
     console.error("[loan-docs] field prefill lookup failed:", err.message);

@@ -175,6 +175,34 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Doc prefill correctness pass (owner-reported).**
+  Four fixes in buildLoanDocLabelValues (lib/flexxforms-service.js):
+  1. RATE UNIT: loans store annual_rate as a fraction (0.08). The doc's
+     'Annual Rate' number field showed '0.08%' and a stale helper
+     computed the payment at 0.08% (~611). Now sends rate as percent
+     (8) and computes installment via generateAmortizationSchedule +
+     summarizeSchedule (lib/loan-service) - identical to the offered
+     terms; preview prefers terms.monthlyPayment/firstDueDate verbatim
+     (resolveLoanDocPreviewInputs now passes them through).
+  2. GUARANTORS AMOUNT: was prefilled with the loan principal. Owner
+     clarified the field is the guarantor's CURRENT CONTRIBUTIONS
+     ACCOUNT BALANCE - now getMemberDepositAccountBalance(memberId)
+     (balance-service). 'Amount Requested' still = principal.
+  3. VENUE: County/State were prefilled from the borrower's profile
+     city/state (La Mesa CA). Legal venue is the Cooperative's - new
+     org config fields docVenueCounty/docVenueState (columns
+     doc_venue_county/doc_venue_state on organizations, exposed in
+     FlexxForms settings view + saveFormDocumentIds + settings form UI
+     'Governing Law County/State'). Assurance set to San Diego/California
+     via PUT /api/flexxforms/settings.
+  4. LOCALE: currency/phone/country were hardcoded NGN/+234/Nigeria.
+     New docLocaleFor(slug) derives from org country profile - US orgs
+     get USD/+1/United States, NG orgs NGN/+234/Nigeria. Threaded through
+     mapLabelValuesToFieldIds -> shapeDocValue -> resolveDocFieldValues.
+  Removed dead amortizedMonthlyPayment/firstRepaymentDate helpers.
+  Files: lib/flexxforms-service.js, lib/flexxforms-loan-service.js,
+  public/app.js, public/index.html.
+
 - **2026-12-08** - **CONFIG FIX: correct master doc IDs saved + tab-persistence fix.**
   OWNER REPORT: preview still showed stale sample data and 0 fields after
   PR #50. Root cause was NOT code: the org had
