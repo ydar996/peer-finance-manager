@@ -12164,15 +12164,77 @@ async function openFlexxFormsLoanApproveForm(applicationId) {
     new Date().toISOString().slice(0, 10)
   ).slice(0, 10);
   const normName = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const nameToks = (s) =>
+    String(s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+  const editDist1 = (a, b) => {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    if (a.length === b.length) {
+      let diffs = 0;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diffs++;
+      return diffs <= 1;
+    }
+    const short = a.length < b.length ? a : b;
+    const long = a.length < b.length ? b : a;
+    let i = 0;
+    let j = 0;
+    let skipped = false;
+    while (i < short.length && j < long.length) {
+      if (short[i] === long[j]) {
+        i++;
+        j++;
+        continue;
+      }
+      if (skipped) return false;
+      skipped = true;
+      j++;
+    }
+    return true;
+  };
+  const tokScore = (inputTok, memberTok) => {
+    if (inputTok === memberTok) return 1;
+    if (inputTok.length >= 3 && memberTok.includes(inputTok)) return 0.8;
+    if (memberTok.length >= 3 && inputTok.includes(memberTok)) return 0.8;
+    if (editDist1(inputTok, memberTok)) return 0.6;
+    return 0;
+  };
   const matchMemberId = (name) => {
     const n = normName(name);
     if (!n) return null;
     const exact = members.find((m) => normName(m.name) === n);
     if (exact) return exact.id;
-    const partial = members.find(
-      (m) => normName(m.name).includes(n) || n.includes(normName(m.name))
-    );
-    return partial ? partial.id : null;
+    const inputTokens = nameToks(name);
+    const candidates = members
+      .map((m) => {
+        const mToks = nameToks(m.name);
+        let matched = 0;
+        let score = 0;
+        for (const tok of inputTokens) {
+          let best = 0;
+          for (const mt of mToks) {
+            const s = tokScore(tok, mt);
+            if (s > best) best = s;
+          }
+          if (best > 0) matched++;
+          score += best;
+        }
+        return { id: m.id, matched, score };
+      })
+      .filter(
+        (c) =>
+          c.matched >= Math.min(2, inputTokens.length) &&
+          c.matched / inputTokens.length >= 0.6
+      )
+      .sort((a, b) => b.score - a.score);
+    if (!candidates.length) return null;
+    if (candidates.length > 1 && candidates[1].score >= candidates[0].score - 0.4) {
+      return null;
+    }
+    return candidates[0].id;
   };
   const guarantorOptions = (selectedId) =>
     `<option value="">Not Needed / Unmatched</option>` +

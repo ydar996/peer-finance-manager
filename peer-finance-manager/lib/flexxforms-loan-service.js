@@ -214,6 +214,82 @@ function findMemberByEmail(email) {
   );
 }
 
+function nameTokens(name) {
+  return String(name || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function editDistanceAtMostOne(a, b) {
+  if (a === b) return true;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  if (la === lb) {
+    let diffs = 0;
+    for (let i = 0; i < la; i++) if (a[i] !== b[i]) diffs++;
+    return diffs <= 1;
+  }
+  const short = la < lb ? a : b;
+  const long = la < lb ? b : a;
+  let i = 0;
+  let j = 0;
+  let skipped = false;
+  while (i < short.length && j < long.length) {
+    if (short[i] === long[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (skipped) return false;
+    skipped = true;
+    j++;
+  }
+  return true;
+}
+
+function nameTokenScore(inputTok, memberTok) {
+  if (inputTok === memberTok) return 1;
+  if (inputTok.length >= 3 && memberTok.includes(inputTok)) return 0.8;
+  if (memberTok.length >= 3 && inputTok.includes(memberTok)) return 0.8;
+  if (editDistanceAtMostOne(inputTok, memberTok)) return 0.6;
+  return 0;
+}
+
+function fuzzyMatchMemberByName(name, rows) {
+  const inputTokens = nameTokens(name);
+  if (!inputTokens.length) return null;
+  const candidates = rows
+    .map((row) => {
+      const memberTokens = nameTokens(row.memberName);
+      let matched = 0;
+      let score = 0;
+      for (const tok of inputTokens) {
+        let best = 0;
+        for (const mt of memberTokens) {
+          const s = nameTokenScore(tok, mt);
+          if (s > best) best = s;
+        }
+        if (best > 0) matched++;
+        score += best;
+      }
+      return { row, matched, score };
+    })
+    .filter(
+      (c) =>
+        c.matched >= Math.min(2, inputTokens.length) &&
+        c.matched / inputTokens.length >= 0.6
+    )
+    .sort((a, b) => b.score - a.score);
+  if (!candidates.length) return null;
+  if (candidates.length > 1 && candidates[1].score >= candidates[0].score - 0.4) {
+    return null;
+  }
+  return candidates[0].row;
+}
+
 function findMemberByName(name) {
   if (!name) return null;
   const db = getDb();
@@ -230,7 +306,7 @@ function findMemberByName(name) {
     )
     .all();
   const exact = rows.find((r) => String(r.memberName || "").trim().toLowerCase() === needle);
-  return exact || null;
+  return exact || fuzzyMatchMemberByName(name, rows) || null;
 }
 
 function processLoanFormSubmission(applicationId, payload) {
