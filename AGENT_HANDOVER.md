@@ -175,6 +175,26 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-08** - **Doc prefill: structured field values + stale-value clearing.**
+  OWNER REPORT: preview showed the master doc's stale sample data
+  ('Kelvin Amede' guarantor, '$5,000', 'Michael Anderson' values, wrong
+  dates). Root causes: (a) typed FlexxForms fields need structured
+  values - name:{firstName,middleName,lastName}, amount:{amount,currency},
+  address:{line1,...}, phone:{number,phoneCode} - scalars were sent;
+  (b) issued instances inherit the master's stored field_values, so any
+  field we did not fill kept the stale sample. Fix in
+  flexxforms-service.js: collectDocFields indexes slug->fieldIds plus
+  fid->type; shapeDocValue shapes per type (name split, amount->NGN,
+  phone +234, address object with country NG); mapLabelValuesToFieldIds
+  now emits an entry for EVERY fillable fid - our shaped value or null
+  to clear stale data. displayDocValue formats structured values for
+  the preview (NGN -> naira sign, name/address/phone joined); null
+  fields render '(blank)'. Applies to BOTH preview and live issuance
+  (issueLoanDocument uses resolveDocFieldValues -> same map). Verified
+  against live doc: 15/18 fill, 0 raw placeholders; blanked = lender
+  address/phone, borrower SSN (no PFM data - signers complete).
+  Files: lib/flexxforms-service.js.
+
 - **2026-12-08** - **Preview fix: FlexxForms GET now returns blocks; card spacing.**
   OWNER REPORT: preview cards showed '0 fields prefilled' with empty
   bodies, and card text sat too close to buttons. Cause: FlexxForms

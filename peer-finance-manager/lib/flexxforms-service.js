@@ -699,11 +699,24 @@ function buildLoanDocLabelValues({ loan, borrower, guarantor, slug }) {
   const monthlyPayment = amortizedMonthlyPayment(loan.principal, loan.annualRate, loan.termMonths);
   const firstDue = firstRepaymentDate(loan.startDate);
   const today = new Date().toISOString().slice(0, 10);
-  const borrowerAddr = address(borrowerProfile) || null;
-  const borrowerPhone = borrowerProfile.phone || null;
+  const addrObj = (p) => {
+    const o = {
+      line1: String(p.address1 || "").trim(),
+      line2: String(p.address2 || "").trim(),
+      city: String(p.city || "").trim(),
+      state: String(p.state || "").trim(),
+      zip: String(p.postalCode || "").trim(),
+      country: "Nigeria",
+      countryCode: "NG",
+    };
+    return o.line1 || o.city || o.state ? o : null;
+  };
+  const phoneObj = (p) => (p.phone ? { number: String(p.phone), phoneCode: "+234" } : null);
+  const borrowerAddr = addrObj(borrowerProfile);
+  const borrowerPhone = phoneObj(borrowerProfile);
   const borrowerEmail = borrower?.email || borrowerProfile.email || null;
-  const guarantorAddr = guarantor ? address(guarantorProfile) || null : null;
-  const guarantorPhone = guarantor ? guarantorProfile.phone || null : null;
+  const guarantorAddr = guarantor ? addrObj(guarantorProfile) : null;
+  const guarantorPhone = guarantor ? phoneObj(guarantorProfile) : null;
   const orgEmail = org?.adminEmail || org?.admin_email || null;
   const spread = (...vals) => vals.find((v) => v != null && v !== "") ?? null;
   const values = {};
@@ -757,13 +770,15 @@ async function getMasterDocBlocks(apiKey, masterDocId) {
   return entry;
 }
 
-/** Map label-slug values to real field ids on the doc's blocks. */
-function mapLabelValuesToFieldIds(blocks, valuesByLabel) {
+/** Index a doc's fillable fields: slug -> [fieldIds], fid -> type. */
+function collectDocFields(blocks) {
   const idsBySlug = new Map();
-  const push = (slug, fid) => {
+  const typeById = new Map();
+  const push = (slug, fid, type) => {
     if (!slug || !fid) return;
     if (!idsBySlug.has(slug)) idsBySlug.set(slug, []);
     if (!idsBySlug.get(slug).includes(fid)) idsBySlug.get(slug).push(fid);
+    if (type) typeById.set(fid, type);
   };
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b) continue;
@@ -771,17 +786,75 @@ function mapLabelValuesToFieldIds(blocks, valuesByLabel) {
       continue;
     }
     if ((b.type === "doc_field" || b.type === "form_field") && b.id) {
-      push(docLabelSlug(b.label || b.field?.label || b.preset || b.caption), b.id);
+      push(docLabelSlug(b.label || b.field?.label || b.preset || b.caption), b.id, b.field?.type || b.type);
     }
     for (const [fid, f] of Object.entries(b.inlineFields || {})) {
-      push(docLabelSlug(f?.label || fid), fid);
+      push(docLabelSlug(f?.label || fid), fid, f?.type);
     }
   }
+  return { idsBySlug, typeById };
+}
+
+function splitNameValue(full) {
+  const parts = String(full || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return null;
+  return {
+    firstName: parts[0],
+    lastName: parts.length > 1 ? parts[parts.length - 1] : "",
+    middleName: parts.slice(1, -1).join(" "),
+  };
+}
+
+/** Shape a semantic value into the structure the field type stores. */
+function shapeDocValue(type, raw) {
+  if (raw == null || raw === "") return null;
+  if (type === "name") return typeof raw === "string" ? splitNameValue(raw) : raw;
+  if (type === "amount") {
+    const n = Number(raw);
+    return Number.isFinite(n) ? { amount: n, currency: "NGN" } : raw;
+  }
+  if (type === "phone" && typeof raw === "string") return { number: raw, phoneCode: "+234" };
+  if (type === "address" && typeof raw === "string") {
+    return { line1: raw, line2: "", city: "", state: "", zip: "", country: "Nigeria", countryCode: "NG" };
+  }
+  return raw;
+}
+
+/** Map label-slug values to real field ids on the doc's blocks; every
+ *  unfilled field is set null so stale master values do not leak into
+ *  issued documents. */
+function mapLabelValuesToFieldIds(blocks, valuesByLabel) {
+  const { idsBySlug, typeById } = collectDocFields(blocks);
   const out = {};
   for (const [slug, value] of Object.entries(valuesByLabel)) {
-    for (const fid of idsBySlug.get(slug) || []) out[fid] = value;
+    for (const fid of idsBySlug.get(slug) || []) {
+      out[fid] = shapeDocValue(typeById.get(fid), value);
+    }
+  }
+  for (const fid of typeById.keys()) {
+    if (!(fid in out)) out[fid] = null;
   }
   return out;
+}
+
+/** Display text for a (possibly structured) doc field value in previews. */
+function displayDocValue(type, value) {
+  if (value == null || value === "") return null;
+  if (typeof value !== "object") return String(value);
+  if (type === "name") {
+    return [value.firstName, value.middleName, value.lastName].filter(Boolean).join(" ");
+  }
+  if (type === "amount") {
+    const n = Number(value.amount);
+    const cur = value.currency === "NGN" ? "₦" : value.currency === "USD" ? "$" : `${value.currency || ""} `;
+    return Number.isFinite(n) ? `${cur}${n.toLocaleString("en-US")}` : String(value.amount ?? "");
+  }
+  if (type === "address") {
+    return [value.line1, value.line2, value.city, value.state, value.zip].filter(Boolean).join(", ");
+  }
+  if (type === "phone") return String(value.number || "");
+  if (typeof value.amount !== "undefined") return String(value.amount);
+  return Object.values(value).filter((v) => v != null && v !== "").join(" ");
 }
 
 /** Fetch master doc blocks and resolve label-slug values to real field ids. */
@@ -802,15 +875,20 @@ function escapeDocHtml(s) {
 }
 
 /** Replace [Label] placeholders in doc html with the resolved values. */
-function substituteDocInlineFields(html, fieldValues) {
+function substituteDocInlineFields(html, fieldValues, typeById) {
   let out = String(html || "");
   for (const [fid, value] of Object.entries(fieldValues || {})) {
-    if (value == null || value === "") continue;
     const re = new RegExp(
       `(<span[^>]*data-doc-inline-field="${fid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>)[\\s\\S]*?(</span>)`,
       "g"
     );
-    out = out.replace(re, `$1<span class="ff-doc-fill">${escapeDocHtml(value)}</span>$2`);
+    if (value == null || value === "") {
+      out = out.replace(re, `$1<span class="ff-doc-empty">(blank)</span>$2`);
+      continue;
+    }
+    const display = displayDocValue(typeById?.get(fid), value);
+    if (display == null || display === "") continue;
+    out = out.replace(re, `$1<span class="ff-doc-fill">${escapeDocHtml(display)}</span>$2`);
   }
   return out;
 }
@@ -824,25 +902,25 @@ function signerForCaption(signers, caption) {
 }
 
 /** Render a document's blocks to preview HTML with prefilled values highlighted. */
-function renderLoanDocPreviewHtml(blocks, fieldValues, signers) {
+function renderLoanDocPreviewHtml(blocks, fieldValues, signers, typeById) {
   const parts = [];
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || DOC_PREVIEW_SKIP_TYPES.has(b.type)) continue;
     if (b.type === "rich_text" || b.type === "content") {
-      parts.push(`<div class="ff-doc-block">${substituteDocInlineFields(b.html || b.content || "", fieldValues)}</div>`);
+      parts.push(`<div class="ff-doc-block">${substituteDocInlineFields(b.html || b.content || "", fieldValues, typeById)}</div>`);
     } else if (b.type === "table") {
       const headers = b.headersEnabled && Array.isArray(b.headers) ? b.headers : null;
       const rows = Array.isArray(b.rows) ? b.rows : [];
       const headHtml = headers
         ? `<thead><tr>${headers
-            .map((h) => `<th>${substituteDocInlineFields(h, fieldValues)}</th>`)
+            .map((h) => `<th>${substituteDocInlineFields(h, fieldValues, typeById)}</th>`)
             .join("")}</tr></thead>`
         : "";
       const bodyHtml = rows
         .map(
           (row) =>
             `<tr>${(Array.isArray(row) ? row : [])
-              .map((cell) => `<td>${substituteDocInlineFields(cell, fieldValues)}</td>`)
+              .map((cell) => `<td>${substituteDocInlineFields(cell, fieldValues, typeById)}</td>`)
               .join("")}</tr>`
         )
         .join("");
@@ -867,8 +945,9 @@ function renderLoanDocPreviewHtml(blocks, fieldValues, signers) {
     } else if (b.type === "doc_field" || b.type === "form_field") {
       const label = b.label || b.field?.label || b.preset || b.caption || "Field";
       const value = fieldValues?.[b.id];
+      const display = displayDocValue(typeById?.get(b.id), value);
       parts.push(
-        `<div class="ff-doc-field"><span class="ff-doc-field-label">${escapeDocHtml(label)}</span>: ${value != null && value !== "" ? `<span class="ff-doc-fill">${escapeDocHtml(value)}</span>` : `<span class="ff-doc-empty">(blank)</span>`}</div>`
+        `<div class="ff-doc-field"><span class="ff-doc-field-label">${escapeDocHtml(label)}</span>: ${display != null && display !== "" ? `<span class="ff-doc-fill">${escapeDocHtml(display)}</span>` : `<span class="ff-doc-empty">(blank)</span>`}</div>`
       );
     } else if (b.type === "page_initials") {
       const caption = b.caption || b.label || "Initials";
@@ -922,6 +1001,7 @@ async function previewLoanSigningDocuments({ slug, applicationId, overrides = {}
       guarantorMemberId: spec.guarantorMemberId,
     });
     const { blocks, name } = await getMasterDocBlocks(ff.apiKey, spec.masterId);
+    const { typeById } = collectDocFields(blocks);
     const fieldValues = mapLabelValuesToFieldIds(
       blocks,
       buildLoanDocLabelValues({ loan, borrower, guarantor, slug })
@@ -932,8 +1012,8 @@ async function previewLoanSigningDocuments({ slug, applicationId, overrides = {}
       name: name || (spec.purpose === "guarantor" ? "Personal Loan Guaranty Agreement" : "Personal Loan Agreement"),
       guarantorName: guarantor?.name || null,
       signers: signers.map((s) => ({ role: s.role, name: s.name, email: s.email })),
-      filledFields: Object.keys(fieldValues).length,
-      html: renderLoanDocPreviewHtml(blocks, fieldValues, signers),
+      filledFields: Object.values(fieldValues).filter((v) => v != null).length,
+      html: renderLoanDocPreviewHtml(blocks, fieldValues, signers, typeById),
     });
   }
   return {
