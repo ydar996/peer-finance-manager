@@ -11429,6 +11429,49 @@ function renderFlexxFormsCatalog(forms, templates, statusEl) {
   refreshFlexxFormsAssignButtons();
 }
 
+async function renderDocSignatoryPicker(selectedIds) {
+  const select = $("#ffDocSignatoryId");
+  const othersBox = $("#ffDocSignatoryOthers");
+  if (!select || !othersBox) return;
+  if (!membersListCache.length) {
+    try {
+      const res = await fetch("/api/members");
+      const data = await res.json();
+      membersListCache = data.members || [];
+    } catch (_) {}
+  }
+  const members = membersListCache.filter((m) => m && m.id != null);
+  const memberName = (m) => m.name || m.displayName || `Member ${m.id}`;
+  const selected = new Set((Array.isArray(selectedIds) ? selectedIds : []).map(Number));
+  select.innerHTML =
+    '<option value="">Select Member</option>' +
+    members.map((m) => `<option value="${m.id}">${escapeHtml(memberName(m))}</option>`).join("");
+  select.value = selectedIds[0] ? String(selectedIds[0]) : "";
+  const renderOthers = () => {
+    const defaultId = Number(select.value || 0);
+    const alternates = members.filter((m) => Number(m.id) !== defaultId);
+    othersBox.innerHTML = alternates.length
+      ? `<p class="hint" style="margin:0 0 4px;">Other Authorized Signatories (Executive Committee)</p>` +
+        alternates.map(
+          (m) => `<label class="checkbox-label ff-signatory-alt"><input type="checkbox" class="ff-signatory-alt-check" value="${m.id}"${selected.has(Number(m.id)) && Number(m.id) !== defaultId ? " checked" : ""} /><span>${escapeHtml(memberName(m))}</span></label>`
+        ).join("")
+      : "";
+  };
+  select.onchange = renderOthers;
+  renderOthers();
+}
+
+function collectDocSignatoryIds() {
+  const ids = [];
+  const defaultId = Number($("#ffDocSignatoryId")?.value || 0);
+  if (defaultId > 0) ids.push(defaultId);
+  document.querySelectorAll(".ff-signatory-alt-check:checked").forEach((cb) => {
+    const id = Number(cb.value);
+    if (id > 0 && !ids.includes(id)) ids.push(id);
+  });
+  return ids;
+}
+
 async function loadFlexxFormsSettings() {
   const panel = $("#flexxformsFormsPanel");
   if (!panel || currentUser?.role !== "admin") return;
@@ -11509,6 +11552,7 @@ async function loadFlexxFormsSettings() {
       const el = $(`#${id}`);
       if (el) el.value = s[key] || "";
     }
+    renderDocSignatoryPicker(Array.isArray(s.docSignatoryMemberIds) ? s.docSignatoryMemberIds : []);
     const autoIssue = $("#ffAutoIssueLoanDocs");
     if (autoIssue) autoIssue.checked = s.autoIssueLoanDocs === true;
     refreshFlexxFormsAssignButtons();
@@ -12636,6 +12680,7 @@ $("#flexxformsSettingsForm")?.addEventListener("submit", async (e) => {
         docLenderState: $("#ffDocLenderState")?.value,
         docLenderZip: $("#ffDocLenderZip")?.value,
         docLenderPhone: $("#ffDocLenderPhone")?.value,
+        docSignatoryMemberIds: collectDocSignatoryIds(),
         autoIssueLoanDocs: $("#ffAutoIssueLoanDocs")?.checked === true,
       }),
     });

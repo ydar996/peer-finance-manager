@@ -175,6 +175,19 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-09** - **Cooperative Document Signatories (Executive Committee).**
+  New org column doc_signatory_member_ids (JSON array, ordered; index 0
+  is the acting signatory). New controls on the Forms & Documents
+  settings form: 'Document Signatory' member dropdown + 'Other
+  Authorized Signatories (Executive Committee)' member checkbox list;
+  saved via PUT /api/flexxforms/settings as docSignatoryMemberIds.
+  buildDocSigners now resolves the Lender signer via docLenderSigner():
+  the first configured signatory member (name/email from
+  memberSignerInfo, memberId included so they get the same portal +
+  email signing notice as other signers); falls back to the acting
+  admin (excoSignerInfo) when none configured. Covers both the preview
+  and issue paths. Set for 'assurance': [81] Yinka Daramola.
+
 - **2026-12-09** - **Restore amount-in-words on doc amount fields.**
   FlexxForms amount fields flagged translateAmountToWords store
   {amount, currency, amountWords} and display '$11,000 (Eleven

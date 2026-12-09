@@ -1734,6 +1734,20 @@ tr.loan-row:hover { background: #f8fafc; }
 .flexxforms-settings-form > label:not(.checkbox-label) {
   max-width: 640px;
 }
+.ff-signatory-others {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 4px 0;
+}
+.ff-signatory-others:empty {
+  display: none;
+}
+.ff-signatory-alt {
+  font-weight: 400;
+}
 .member-picker,
 .suggest-picker {
   position: relative;
