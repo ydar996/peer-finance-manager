@@ -227,10 +227,31 @@ function getPlatformSession(token) {
   };
 }
 
+function platformChangePassword(userId, currentPassword, newPassword) {
+  const db = getRegistryDb();
+  ensurePlatformAuthTables(db);
+  const row = db
+    .prepare(`SELECT id, email, display_name, role, active, password_hash FROM platform_users WHERE id = ? AND active = 1`)
+    .get(userId);
+  if (!row || !verifyPassword(currentPassword, row.password_hash)) {
+    throw new Error("Current password is incorrect");
+  }
+  if (!newPassword || String(newPassword).length < 8) {
+    throw new Error("New password must be at least 8 characters");
+  }
+  db.prepare(`UPDATE platform_users SET password_hash = ? WHERE id = ?`).run(
+    hashPassword(newPassword),
+    userId
+  );
+  db.prepare(`DELETE FROM platform_sessions WHERE platform_user_id = ?`).run(userId);
+  return mapPlatformUser(row);
+}
+
 module.exports = {
   ensurePlatformAdminUser,
   platformLogin,
   platformLogout,
+  platformChangePassword,
   getPlatformSession,
   DEFAULT_PLATFORM_ADMIN_EMAIL,
 };

@@ -175,6 +175,22 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Self-service password change at both levels.**
+  Cooperative level: the POST /api/auth/change-password endpoint already
+  existed but was only reachable through the forced first-login screen.
+  There is now a "Change Password" button in the session bar (all roles:
+  member, staff, admin) that opens the same screen voluntarily with a
+  "Back to App" link. Platform level: new platformChangePassword in
+  lib/platform-auth-service.js (same scrypt verify/hash + 8-char minimum,
+  revokes all platform_sessions) behind POST
+  /api/platform/auth/change-password in lib/platform-routes.js, plus a
+  "Change Platform Password" details card in the platform shell. Both
+  change-password routes are now behind the passwordSetupRateLimit
+  throttle (brute-force protection on the current-password check), and
+  platform successes/failures log to security_events. Note: changing a
+  password revokes every session for that account at both levels, so the
+  user signs in again with the new password. Deploy via git push only.
+
 - **2026-12-11** - **Encumbrance moved off the dashboard + manual pledge entry.**
   Guarantor Encumbrance is now an admin-only sidebar tab (Reporting group)
   instead of a Cooperative Books card. The panel shows the live pledge

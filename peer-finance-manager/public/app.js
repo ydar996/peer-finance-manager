@@ -703,9 +703,11 @@ function showLoginForPortal(portal = getPortalFromPath(), message = "") {
   fillOrgSlugInputs();
 }
 
-function showChangePassword() {
+function showChangePassword(voluntary = false) {
   hideAllScreens();
   $("#changePasswordScreen")?.classList.remove("hidden");
+  const cancel = $("#changePasswordCancel");
+  if (cancel) cancel.classList.toggle("hidden", !voluntary);
 }
 
 function showApp() {
@@ -10233,6 +10235,12 @@ $("#registerOrganizationForm")?.addEventListener("submit", async (e) => {
   }
 });
 
+$("#changePasswordBtn")?.addEventListener("click", () => showChangePassword(true));
+$("#changePasswordCancel")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  showApp();
+});
+
 $("#changePasswordForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const status = $("#changePasswordStatus");
@@ -10910,6 +10918,38 @@ $("#platformNgBankDetailsForm")?.addEventListener("submit", async (e) => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to save");
     if (statusEl) setFormStatus(statusEl, "Bank transfer details saved.", true);
+  } catch (err) {
+    if (statusEl) setFormStatus(statusEl, err.message, false);
+  }
+});
+
+$("#platformChangePasswordForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const statusEl = $("#platformChangePasswordStatus");
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  if (statusEl) statusEl.textContent = "";
+  if (payload.newPassword !== payload.confirmPassword) {
+    if (statusEl) setFormStatus(statusEl, "New passwords do not match.", false);
+    return;
+  }
+  try {
+    const res = await fetch("/api/platform/auth/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        currentPassword: payload.currentPassword,
+        newPassword: payload.newPassword,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Failed to change password");
+    platformToken = "";
+    platformUser = null;
+    localStorage.removeItem(PLATFORM_SESSION_KEY);
+    hideAllScreens();
+    $("#loginScreenPlatform")?.classList.remove("hidden");
+    const status = document.querySelector('[data-login-status="platform"]');
+    if (status) setFormStatus(status, "Password updated. Sign in with your new password.", true);
   } catch (err) {
     if (statusEl) setFormStatus(statusEl, err.message, false);
   }

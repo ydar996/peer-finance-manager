@@ -338,6 +338,7 @@
           <button type="submit" class="btn primary">Save Password &amp; Continue</button>
         </form>
         <p id="changePasswordStatus" class="status"></p>
+        <p class="login-foot subtle"><a href="#" id="changePasswordCancel" class="hidden">Back to App</a></p>
       </div>
       </div>
     </div>
@@ -458,6 +459,25 @@
             <p id="platformNgBankDetailsStatus" class="status"></p>
           </div>
         </details>
+        <details class="card profile-disclosure" id="platformChangePasswordPanel">
+          <summary>Change Platform Password</summary>
+          <div class="profile-disclosure-body">
+            <p class="hint">Updates the platform administrator password. All platform sessions are signed out; sign in again with the new password.</p>
+            <form id="platformChangePasswordForm" class="entry-form">
+              <label>Current Password
+                <input type="password" name="currentPassword" required autocomplete="current-password" />
+              </label>
+              <label>New Password
+                <input type="password" name="newPassword" minlength="8" required autocomplete="new-password" />
+              </label>
+              <label>Confirm New Password
+                <input type="password" name="confirmPassword" minlength="8" required autocomplete="new-password" />
+              </label>
+              <button type="submit" class="btn primary">Change Password</button>
+            </form>
+            <p id="platformChangePasswordStatus" class="status"></p>
+          </div>
+        </details>
         <p id="platformOrgsStatus" class="status"></p>
       </section>
     </div>
@@ -540,6 +560,7 @@
         </div>
         <div class="session-bar">
           <p class="session-user"><span class="session-role" id="sessionRole"></span><span class="session-user-name" id="sessionUser"></span></p>
+          <button type="button" class="btn" id="changePasswordBtn">Change Password</button>
           <button type="button" class="btn btn-icon logout-btn" id="logoutBtn" aria-label="Sign Out" title="Sign Out">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2v10" />
