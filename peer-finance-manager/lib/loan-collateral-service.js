@@ -154,9 +154,20 @@ function recordManualCollateralPledge({
 }) {
   const db = getDb();
   ensureLoanCollateralSchema(db);
-  const lid = Number(loanId) || null;
-  const txId = Number(disbursementTxId) || null;
+  let lid = Number(loanId) || null;
+  let txId = Number(disbursementTxId) || null;
   if (!lid && !txId) throw new Error("Select the loan this pledge backs.");
+  // Bank lots that also have a loans-table row keep both keys in sync so a
+  // manual entry upserts the same pledge the app recorded at disbursement.
+  if (!lid && txId) {
+    lid =
+      db
+        .prepare(
+          `SELECT loan_id FROM flexxforms_applications
+           WHERE disbursement_tx_id = ? AND loan_id IS NOT NULL LIMIT 1`
+        )
+        .get(txId)?.loan_id || null;
+  }
   const mid = Number(memberId);
   const member = db.prepare(`SELECT id FROM members WHERE id = ?`).get(mid);
   if (!member) throw new Error("Member not found.");
@@ -164,6 +175,16 @@ function recordManualCollateralPledge({
   const amount = round2(Number(pledgedAmount));
   if (!(amount > 0.005)) throw new Error("Pledged amount must be greater than zero.");
   const balance = getMemberDepositAccountBalance(mid);
+  // Pledges recorded before tx keys existed carry only loan_id: backfill the
+  // tx key so the keyed upsert below updates that row instead of inserting a
+  // duplicate (which the partial unique index on loan_id would reject anyway).
+  if (lid && txId) {
+    db.prepare(
+      `UPDATE loan_collateral_pledges SET disbursement_tx_id = ?
+       WHERE member_id = ? AND role = ? AND loan_id = ?
+         AND disbursement_tx_id IS NULL`
+    ).run(txId, mid, pledgeRole, lid);
+  }
   // Upsert via the partial unique keys: try update first, then insert.
   const updated = db
     .prepare(
@@ -436,9 +457,13 @@ function listLoanPledgeStates(loanId) {
   const pledges = db
     .prepare(
       `SELECT ${PLEDGE_COLS} FROM loan_collateral_pledges
-       WHERE loan_id = ? ORDER BY role DESC, id ASC`
+       WHERE loan_id = ?
+          OR disbursement_tx_id IN (
+            SELECT disbursement_tx_id FROM flexxforms_applications
+            WHERE loan_id = ? AND disbursement_tx_id IS NOT NULL AND disbursement_tx_id != 0)
+       ORDER BY role DESC, id ASC`
     )
-    .all(Number(loanId));
+    .all(Number(loanId), Number(loanId));
   return pledgeStatesFor(pledges, {
     outstanding: getLoanOutstandingPrincipal(loanId),
     borrowerName: memberLoanBorrowerName(loanId),
@@ -453,9 +478,13 @@ function listTxPledgeStates(txId) {
   const pledges = db
     .prepare(
       `SELECT ${PLEDGE_COLS} FROM loan_collateral_pledges
-       WHERE disbursement_tx_id = ? ORDER BY role DESC, id ASC`
+       WHERE disbursement_tx_id = ?
+          OR loan_id IN (
+            SELECT loan_id FROM flexxforms_applications
+            WHERE disbursement_tx_id = ? AND loan_id IS NOT NULL)
+       ORDER BY role DESC, id ASC`
     )
-    .all(Number(txId));
+    .all(Number(txId), Number(txId));
   const tx = db
     .prepare(`SELECT member_id AS memberId FROM transactions WHERE id = ?`)
     .get(Number(txId));
@@ -492,9 +521,14 @@ function getMemberPledges(memberId) {
     )
     .all(Number(memberId));
   const states = [];
+  const seen = new Set();
   for (const row of rows) {
     for (const state of listPledgeStatesForKey(row)) {
-      if (Number(state.memberId) === Number(memberId)) states.push(state);
+      if (Number(state.memberId) !== Number(memberId) || seen.has(state.id)) {
+        continue;
+      }
+      seen.add(state.id);
+      states.push(state);
     }
   }
   return states;
@@ -528,9 +562,12 @@ function listAllEncumbranceRows() {
     )
     .all();
   const rows = [];
+  const seen = new Set();
   const encumberedByMember = new Map();
   for (const key of keys) {
     for (const state of listPledgeStatesForKey(key)) {
+      if (seen.has(state.id)) continue;
+      seen.add(state.id);
       rows.push(state);
       encumberedByMember.set(
         Number(state.memberId),
