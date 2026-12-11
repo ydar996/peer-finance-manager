@@ -252,6 +252,47 @@ async function notifyLoanDocumentSigner({
   });
 }
 
+async function notifyExecutedDocumentSigner({
+  memberId,
+  signerName,
+  borrowerName,
+  documentName,
+  downloadUrl,
+  dedupeKey,
+}) {
+  const contact = lookupMemberContact(memberId);
+  const branding = organizationBranding();
+  const name = signerName || contact?.memberName || "Member";
+  const { escapeHtml } = require("./markdown-lite");
+  const portalHtml = [
+    `<p>${escapeHtml(name)},</p>`,
+    `<p>All parties have signed the <strong>${escapeHtml(documentName)}</strong> for ${escapeHtml(
+      borrowerName || "the borrower"
+    )}'s loan.</p>`,
+    downloadUrl
+      ? `<p><a href="${escapeHtml(downloadUrl)}">Download Your Executed Copy (PDF)</a></p>`
+      : "",
+    `<p>Keep it for your records.</p>`,
+  ]
+    .filter(Boolean)
+    .join("");
+  const message = renderAutomatedEmail("loan_document_executed", {
+    memberName: name,
+    orgName: branding.name,
+    documentName,
+    borrowerName: borrowerName || "the borrower",
+    downloadUrl: downloadUrl || branding.portalUrl,
+    portalUrl: branding.portalUrl,
+  });
+  return sendLoanApplicationNotice({
+    triggerType: "loan_document_executed",
+    memberId,
+    message,
+    portalHtml,
+    dedupeKey,
+  });
+}
+
 function buildPortalDisbursedHtml({ memberName, terms, disbursementDate, firstDueDate }) {
   const { escapeHtml } = require("./markdown-lite");
   const name = escapeHtml(memberName || "Member");
@@ -445,6 +486,7 @@ module.exports = {
   buildPortalDisbursedHtml,
   notifyLoanTermsOffered,
   notifyLoanDocumentSigner,
+  notifyExecutedDocumentSigner,
   notifyLoanApplicationApproved,
   notifyLoanDisbursed,
   notifyImportedLoanDisbursements,
