@@ -18,20 +18,56 @@ const { getDb } = require("../db/database");
 const { getMemberDepositAccountBalance } = require("./balance-service");
 
 function ensureLoanCollateralSchema(db) {
+  // Pledges key on either loans.id (app-approved loans) or the bank
+  // disbursement transaction id (bank-ledger loans with no loans row).
+  const cols = db.prepare(`PRAGMA table_info(loan_collateral_pledges)`).all();
+  const loanIdCol = cols.find((c) => c.name === "loan_id");
+  const needsRebuild =
+    cols.length > 0 &&
+    (loanIdCol?.notnull === 1 || !cols.some((c) => c.name === "disbursement_tx_id"));
+  if (needsRebuild) {
+    db.exec(`
+      ALTER TABLE loan_collateral_pledges RENAME TO loan_collateral_pledges_old;
+      CREATE TABLE loan_collateral_pledges (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        loan_id INTEGER,
+        disbursement_tx_id INTEGER,
+        application_id INTEGER,
+        member_id INTEGER NOT NULL,
+        role TEXT NOT NULL,
+        pledged_amount REAL NOT NULL,
+        balance_at_pledge REAL NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT INTO loan_collateral_pledges
+        (id, loan_id, disbursement_tx_id, application_id, member_id, role,
+         pledged_amount, balance_at_pledge, created_at)
+      SELECT id, loan_id, NULL, application_id, member_id, role,
+             pledged_amount, balance_at_pledge, created_at
+      FROM loan_collateral_pledges_old;
+      DROP TABLE loan_collateral_pledges_old;
+    `);
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS loan_collateral_pledges (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      loan_id INTEGER NOT NULL,
+      loan_id INTEGER,
+      disbursement_tx_id INTEGER,
       application_id INTEGER,
       member_id INTEGER NOT NULL,
       role TEXT NOT NULL,
       pledged_amount REAL NOT NULL,
       balance_at_pledge REAL NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      UNIQUE(loan_id, member_id, role)
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_pledges_member ON loan_collateral_pledges(member_id);
     CREATE INDEX IF NOT EXISTS idx_pledges_loan ON loan_collateral_pledges(loan_id);
+    CREATE INDEX IF NOT EXISTS idx_pledges_tx ON loan_collateral_pledges(disbursement_tx_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_pledges_loan
+      ON loan_collateral_pledges(loan_id, member_id, role) WHERE loan_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_pledges_tx
+      ON loan_collateral_pledges(disbursement_tx_id, member_id, role)
+      WHERE disbursement_tx_id IS NOT NULL;
   `);
 }
 
@@ -84,14 +120,15 @@ function recordLoanCollateralPledges({ loanId, applicationId, terms }) {
 
   const insert = db.prepare(
     `INSERT OR IGNORE INTO loan_collateral_pledges
-      (loan_id, application_id, member_id, role, pledged_amount, balance_at_pledge)
-     VALUES (?, ?, ?, ?, ?, ?)`
+      (loan_id, disbursement_tx_id, application_id, member_id, role, pledged_amount, balance_at_pledge)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
   );
   let recorded = 0;
   for (const p of pledges) {
     if (!(p.pledged > 0.005)) continue;
     recorded += insert.run(
       id,
+      terms?.disbursementTxId || null,
       applicationId || null,
       p.memberId,
       p.role,
@@ -100,6 +137,124 @@ function recordLoanCollateralPledges({ loanId, applicationId, terms }) {
     ).changes;
   }
   return { recorded };
+}
+
+/**
+ * Record or replace a single pledge entered manually by the administrator
+ * (e.g. pledges agreed on loans that predate this feature). The pledge keys
+ * on either a loans row or the bank disbursement transaction for legacy
+ * bank-ledger loans.
+ */
+function recordManualCollateralPledge({
+  loanId = null,
+  disbursementTxId = null,
+  memberId,
+  role,
+  pledgedAmount,
+}) {
+  const db = getDb();
+  ensureLoanCollateralSchema(db);
+  const lid = Number(loanId) || null;
+  const txId = Number(disbursementTxId) || null;
+  if (!lid && !txId) throw new Error("Select the loan this pledge backs.");
+  const mid = Number(memberId);
+  const member = db.prepare(`SELECT id FROM members WHERE id = ?`).get(mid);
+  if (!member) throw new Error("Member not found.");
+  const pledgeRole = role === "borrower" ? "borrower" : "guarantor";
+  const amount = round2(Number(pledgedAmount));
+  if (!(amount > 0.005)) throw new Error("Pledged amount must be greater than zero.");
+  const balance = getMemberDepositAccountBalance(mid);
+  // Upsert via the partial unique keys: try update first, then insert.
+  const updated = db
+    .prepare(
+      `UPDATE loan_collateral_pledges SET pledged_amount = ?
+       WHERE member_id = ? AND role = ?
+         AND COALESCE(loan_id, -1) = COALESCE(?, -1)
+         AND COALESCE(disbursement_tx_id, -1) = COALESCE(?, -1)`
+    )
+    .run(amount, mid, pledgeRole, lid, txId).changes;
+  if (!updated) {
+    db.prepare(
+      `INSERT INTO loan_collateral_pledges
+        (loan_id, disbursement_tx_id, member_id, role, pledged_amount, balance_at_pledge)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(lid, txId, mid, pledgeRole, amount, round2(balance));
+  }
+  return { ok: true };
+}
+
+function deleteCollateralPledge(pledgeId) {
+  const db = getDb();
+  ensureLoanCollateralSchema(db);
+  return {
+    deleted: db
+      .prepare(`DELETE FROM loan_collateral_pledges WHERE id = ?`)
+      .run(Number(pledgeId)).changes,
+  };
+}
+
+/** Loans that can carry pledges: every bank-ledger lot plus disbursed or
+ * pending loans rows (approved application loans). */
+function listPledgeableLoans() {
+  const options = [];
+  try {
+    const { getAllBankLoanLots } = require("./loan-ledger-service");
+    for (const lot of getAllBankLoanLots() || []) {
+      options.push({
+        loanId: null,
+        disbursementTxId: lot.disbursementId || null,
+        borrowerId: lot.memberId,
+        borrower: lot.borrower,
+        label: `${lot.borrower} - Loan ${lot.loanNumber}`,
+        ledgerKey: lot.ledgerKey || null,
+        principal: lot.principal,
+        outstanding: lot.outstanding,
+        disbursementDate: lot.disbursementDate,
+        status: lot.status,
+        source: "bank_ledger",
+      });
+    }
+  } catch (_) {}
+  const db = getDb();
+  try {
+    for (const loan of db
+      .prepare(
+        `SELECT l.id, l.borrower_id AS borrowerId, l.principal, l.start_date AS startDate,
+                l.status,
+                COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS borrower
+         FROM loans l
+         JOIN members m ON m.id = l.borrower_id
+         LEFT JOIN member_profiles mp ON mp.member_id = m.id
+         ORDER BY l.id`
+      )
+      .all()) {
+      // Skip loans rows already represented by a bank lot option.
+      const appTx = db
+        .prepare(
+          `SELECT disbursement_tx_id AS txId FROM flexxforms_applications
+           WHERE loan_id = ? AND disbursement_tx_id IS NOT NULL AND disbursement_tx_id != 0
+           LIMIT 1`
+        )
+        .get(loan.id)?.txId;
+      if (appTx && options.some((o) => Number(o.disbursementTxId) === Number(appTx))) {
+        continue;
+      }
+      options.push({
+        loanId: loan.id,
+        disbursementTxId: appTx || null,
+        borrowerId: loan.borrowerId,
+        borrower: loan.borrower,
+        label: `${loan.borrower} - Loan #${loan.id}`,
+        ledgerKey: null,
+        principal: loan.principal,
+        outstanding: getLoanOutstandingPrincipal(loan.id),
+        disbursementDate: loan.startDate,
+        status: loan.status,
+        source: "loans_table",
+      });
+    }
+  } catch (_) {}
+  return options;
 }
 
 /**
@@ -117,7 +272,8 @@ function ensureLoanCollateralPledges() {
   try {
     apps = db
       .prepare(
-        `SELECT id, loan_id AS loanId, member_id AS memberId, terms_json AS termsJson
+        `SELECT id, loan_id AS loanId, member_id AS memberId, terms_json AS termsJson,
+                disbursement_tx_id AS disbursementTxId
          FROM flexxforms_applications
          WHERE kind = 'loan'
            AND status = 'approved'
@@ -139,7 +295,11 @@ function ensureLoanCollateralPledges() {
     ensured += recordLoanCollateralPledges({
       loanId: app.loanId,
       applicationId: app.id,
-      terms: { ...terms, borrowerId: app.memberId },
+      terms: {
+        ...terms,
+        borrowerId: app.memberId,
+        disbursementTxId: app.disbursementTxId,
+      },
     }).recorded;
   }
   return { ensured };
@@ -180,46 +340,54 @@ function getLoanOutstandingPrincipal(loanId) {
   return Math.max(0, Number(loan.principal) || 0);
 }
 
+/** Live outstanding for a bank-ledger lot keyed by its disbursement
+ * transaction id - used for legacy loans that have no loans row. */
+function getBankLotOutstandingByTxId(txId) {
+  const db = getDb();
+  const tx = db
+    .prepare(`SELECT member_id AS memberId FROM transactions WHERE id = ?`)
+    .get(Number(txId));
+  if (!tx) return 0;
+  try {
+    const { getMemberLoanLots } = require("./loan-ledger-service");
+    const lot = (getMemberLoanLots(tx.memberId) || []).find(
+      (l) => Number(l.disbursementId) === Number(txId)
+    );
+    return lot ? Math.max(0, Number(lot.outstanding) || 0) : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
+function memberDisplayName(memberId) {
+  const db = getDb();
+  return (
+    db
+      .prepare(
+        `SELECT COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS name
+         FROM members m LEFT JOIN member_profiles mp ON mp.member_id = m.id
+         WHERE m.id = ?`
+      )
+      .get(Number(memberId))?.name || null
+  );
+}
+
 function memberLoanBorrowerName(loanId) {
   const db = getDb();
   const row = db
-    .prepare(
-      `SELECT COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS name
-       FROM loans l
-       JOIN members m ON m.id = l.borrower_id
-       LEFT JOIN member_profiles mp ON mp.member_id = m.id
-       WHERE l.id = ?`
-    )
+    .prepare(`SELECT borrower_id AS borrowerId FROM loans WHERE id = ?`)
     .get(Number(loanId));
-  return row?.name || null;
+  return row ? memberDisplayName(row.borrowerId) : null;
 }
 
-/**
- * Pledge rows for a loan with live encumbrance derived from outstanding.
+/** Shared encumbrance derivation for a set of pledges backing one loan.
  * Guarantor exposure = outstanding minus the borrower's pledge; guarantor
- * pledges release first, the borrower's pledge releases last.
- */
-function listLoanPledgeStates(loanId) {
-  const db = getDb();
-  ensureLoanCollateralSchema(db);
-  const pledges = db
-    .prepare(
-      `SELECT id, loan_id AS loanId, application_id AS applicationId,
-              member_id AS memberId, role, pledged_amount AS pledgedAmount,
-              balance_at_pledge AS balanceAtPledge, created_at AS createdAt
-       FROM loan_collateral_pledges
-       WHERE loan_id = ?
-       ORDER BY role DESC, id ASC`
-    )
-    .all(Number(loanId));
+ * pledges release first, the borrower's pledge releases last. */
+function pledgeStatesFor(pledges, { outstanding, borrowerName, loanLabel }) {
   if (!pledges.length) return [];
-
-  const outstanding = getLoanOutstandingPrincipal(loanId);
   const borrowerPledged =
     pledges.find((p) => p.role === "borrower")?.pledgedAmount || 0;
   const guarantorExposure = Math.max(0, outstanding - borrowerPledged);
-  const borrowerName = memberLoanBorrowerName(loanId);
-
   return pledges.map((p) => {
     const encumbered =
       p.role === "guarantor"
@@ -228,6 +396,7 @@ function listLoanPledgeStates(loanId) {
     return {
       ...p,
       borrowerName,
+      loanLabel: loanLabel || null,
       outstanding: round2(outstanding),
       encumbered: round2(encumbered),
       released: round2(Math.max(0, p.pledgedAmount - encumbered)),
@@ -235,18 +404,79 @@ function listLoanPledgeStates(loanId) {
   });
 }
 
+const PLEDGE_COLS = `id, loan_id AS loanId, disbursement_tx_id AS disbursementTxId,
+  application_id AS applicationId, member_id AS memberId, role,
+  pledged_amount AS pledgedAmount, balance_at_pledge AS balanceAtPledge,
+  created_at AS createdAt`;
+
+/**
+ * Pledge rows for a loans-table loan with live encumbrance derived from
+ * outstanding.
+ */
+function listLoanPledgeStates(loanId) {
+  const db = getDb();
+  ensureLoanCollateralSchema(db);
+  const pledges = db
+    .prepare(
+      `SELECT ${PLEDGE_COLS} FROM loan_collateral_pledges
+       WHERE loan_id = ? ORDER BY role DESC, id ASC`
+    )
+    .all(Number(loanId));
+  return pledgeStatesFor(pledges, {
+    outstanding: getLoanOutstandingPrincipal(loanId),
+    borrowerName: memberLoanBorrowerName(loanId),
+    loanLabel: `Loan #${loanId}`,
+  });
+}
+
+/** Pledge rows backing a bank-ledger loan keyed by disbursement tx. */
+function listTxPledgeStates(txId) {
+  const db = getDb();
+  ensureLoanCollateralSchema(db);
+  const pledges = db
+    .prepare(
+      `SELECT ${PLEDGE_COLS} FROM loan_collateral_pledges
+       WHERE disbursement_tx_id = ? ORDER BY role DESC, id ASC`
+    )
+    .all(Number(txId));
+  const tx = db
+    .prepare(`SELECT member_id AS memberId FROM transactions WHERE id = ?`)
+    .get(Number(txId));
+  let loanLabel = null;
+  if (tx) {
+    try {
+      const { getMemberLoanLots } = require("./loan-ledger-service");
+      const lot = (getMemberLoanLots(tx.memberId) || []).find(
+        (l) => Number(l.disbursementId) === Number(txId)
+      );
+      if (lot) loanLabel = `${lot.borrower} - Loan ${lot.loanNumber}`;
+    } catch (_) {}
+  }
+  return pledgeStatesFor(pledges, {
+    outstanding: getBankLotOutstandingByTxId(txId),
+    borrowerName: tx ? memberDisplayName(tx.memberId) : null,
+    loanLabel,
+  });
+}
+
+function listPledgeStatesForKey({ loanId, disbursementTxId }) {
+  if (loanId) return listLoanPledgeStates(loanId);
+  if (disbursementTxId) return listTxPledgeStates(disbursementTxId);
+  return [];
+}
+
 function getMemberPledges(memberId) {
   const db = getDb();
   ensureLoanCollateralSchema(db);
   const rows = db
     .prepare(
-      `SELECT DISTINCT loan_id AS loanId FROM loan_collateral_pledges
-       WHERE member_id = ?`
+      `SELECT DISTINCT loan_id AS loanId, disbursement_tx_id AS disbursementTxId
+       FROM loan_collateral_pledges WHERE member_id = ?`
     )
     .all(Number(memberId));
   const states = [];
   for (const row of rows) {
-    for (const state of listLoanPledgeStates(row.loanId)) {
+    for (const state of listPledgeStatesForKey(row)) {
       if (Number(state.memberId) === Number(memberId)) states.push(state);
     }
   }
@@ -274,13 +504,16 @@ function getMemberAvailableDepositBalance(memberId) {
 function listAllEncumbranceRows() {
   const db = getDb();
   ensureLoanCollateralSchema(db);
-  const loanIds = db
-    .prepare(`SELECT DISTINCT loan_id AS loanId FROM loan_collateral_pledges`)
+  const keys = db
+    .prepare(
+      `SELECT DISTINCT loan_id AS loanId, disbursement_tx_id AS disbursementTxId
+       FROM loan_collateral_pledges`
+    )
     .all();
   const rows = [];
   const encumberedByMember = new Map();
-  for (const { loanId } of loanIds) {
-    for (const state of listLoanPledgeStates(loanId)) {
+  for (const key of keys) {
+    for (const state of listPledgeStatesForKey(key)) {
       rows.push(state);
       encumberedByMember.set(
         Number(state.memberId),
@@ -290,14 +523,7 @@ function listAllEncumbranceRows() {
   }
   return rows.map((row) => ({
     ...row,
-    memberName:
-      db
-        .prepare(
-          `SELECT COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS name
-           FROM members m LEFT JOIN member_profiles mp ON mp.member_id = m.id
-           WHERE m.id = ?`
-        )
-        .get(row.memberId)?.name || `Member #${row.memberId}`,
+    memberName: memberDisplayName(row.memberId) || `Member #${row.memberId}`,
     memberDepositBalance: getMemberDepositAccountBalance(row.memberId),
     memberAvailableBalance: getMemberAvailableDepositBalance(row.memberId),
   }));
@@ -307,8 +533,13 @@ module.exports = {
   ensureLoanCollateralSchema,
   recordLoanCollateralPledges,
   ensureLoanCollateralPledges,
+  recordManualCollateralPledge,
+  deleteCollateralPledge,
+  listPledgeableLoans,
   getLoanOutstandingPrincipal,
+  getBankLotOutstandingByTxId,
   listLoanPledgeStates,
+  listTxPledgeStates,
   getMemberPledges,
   getMemberEncumberedTotal,
   getMemberAvailableDepositBalance,

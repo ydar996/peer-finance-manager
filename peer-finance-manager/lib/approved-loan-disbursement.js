@@ -271,7 +271,11 @@ function markApprovedLoanDisbursed({
     recordLoanCollateralPledges({
       loanId: row.loanId,
       applicationId: id,
-      terms: { ...terms, borrowerId: memberId || row.memberId },
+      terms: {
+        ...terms,
+        borrowerId: memberId || row.memberId,
+        disbursementTxId: Number(transactionId) || null,
+      },
     });
   } catch (_) {
     /* pledge recording is best-effort */

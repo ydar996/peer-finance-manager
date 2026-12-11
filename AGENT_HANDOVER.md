@@ -175,6 +175,22 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Encumbrance moved off the dashboard + manual pledge entry.**
+  Guarantor Encumbrance is now an admin-only sidebar tab (Reporting group)
+  instead of a Cooperative Books card. The panel shows the live pledge
+  report (member, role, loan, pledged, still encumbered, released,
+  contributions balance, available) plus a Record a Pledge form: pick a
+  loan, member, role (borrower/guarantor), and amount; re-submitting the
+  same member+role+loan updates the amount, and rows can be removed.
+  Schema: loan_collateral_pledges gained disbursement_tx_id and loan_id is
+  now nullable (auto-migration rebuilds the table and keeps rows) so
+  pledges can attach to bank-ledger loans that have no loans row (all
+  legacy loans: 79-2, 82-2, 80-1, 74-x). Outstanding for tx-keyed pledges
+  resolves through the bank lot via transactions.member_id.
+  Endpoints: GET/POST /api/admin/collateral-pledges, GET
+  /api/admin/collateral-pledges/options, DELETE .../:id.
+  **Production:** `git push`.
+
 - **2026-12-11** - **Login 500 on failed sign-in fixed.** `/api/auth/login`
   catch block referenced `organizationSlug`/`loginId`/`portal` destructured
   inside `try`, so every failed login threw ReferenceError -> 500 HTML page

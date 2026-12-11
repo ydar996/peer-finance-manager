@@ -504,6 +504,7 @@
         <div class="nav-group" data-nav-group="reporting">
           <p class="nav-group-label">Reporting</p>
         <button type="button" class="tab" data-tab="status-report" data-roles="admin,staff">Status Report</button>
+        <button type="button" class="tab" data-tab="encumbrance" data-roles="admin">Encumbrance</button>
         </div>
         <div class="nav-group" data-nav-group="community">
           <p class="nav-group-label">Community</p>
@@ -720,6 +721,46 @@
               <p id="expenseReportLabelsStatus" class="status"></p>
             </div>
           </details>
+        </div>
+      </section>
+
+      <section id="panel-encumbrance" class="panel">
+        <div class="panel-head">
+          <h2>Guarantor Encumbrance</h2>
+          <div class="panel-head-actions">
+            <span class="badge" id="encumbranceTotalBadge"></span>
+          </div>
+        </div>
+        <p class="subtle">Member contributions pledged as loan collateral. Guarantor portions release first as the borrower repays; the borrower's own pledge releases last. Visible to administrators only - members see their own pledges under My Account.</p>
+        <details class="card profile-disclosure" id="encumbranceRecordPanel">
+          <summary>Record a Pledge</summary>
+          <div class="profile-disclosure-body">
+            <p class="hint">For loans agreed before pledges were recorded automatically. Pick the loan, the member whose contributions were pledged, their role, and the amount. Submitting the same member and role for a loan again updates the amount.</p>
+            <label class="field-row">
+              <span>Loan</span>
+              <select id="encPledgeLoan"></select>
+            </label>
+            <label class="field-row">
+              <span>Member</span>
+              <select id="encPledgeMember"></select>
+            </label>
+            <label class="field-row">
+              <span>Role</span>
+              <select id="encPledgeRole">
+                <option value="guarantor">Guarantor</option>
+                <option value="borrower">Borrower</option>
+              </select>
+            </label>
+            <label class="field-row">
+              <span>Pledged Amount</span>
+              <input type="number" id="encPledgeAmount" min="0" step="0.01" placeholder="0.00" />
+            </label>
+            <button type="button" class="btn primary" id="encPledgeSave">Save Pledge</button>
+            <p class="status" id="encPledgeStatus"></p>
+          </div>
+        </details>
+        <div id="encumbranceReportBody">
+          <p class="hint">Loading…</p>
         </div>
       </section>
 
