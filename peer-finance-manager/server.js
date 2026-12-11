@@ -222,6 +222,8 @@ app.use("/api/auth/login", loginRateLimit);
 app.use("/api/platform/auth/login", loginRateLimit);
 app.use("/api/auth/mfa-verify", mfaVerifyRateLimit);
 app.use("/api/auth/set-password", passwordSetupRateLimit);
+app.use("/api/auth/change-password", passwordSetupRateLimit);
+app.use("/api/platform/auth/change-password", passwordSetupRateLimit);
 app.use("/api/auth/register-organization", registerOrgRateLimit);
 app.use("/api/organizations/lookup", orgLookupRateLimit);
 

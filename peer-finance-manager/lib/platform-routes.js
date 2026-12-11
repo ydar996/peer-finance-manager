@@ -3,6 +3,7 @@ const { recordSecurityEvent, clientIp } = require("./security-events");
 const {
   platformLogin,
   platformLogout,
+  platformChangePassword,
   getPlatformSession,
 } = require("./platform-auth-service");
 const { listOrganizations } = require("./organization-service");
@@ -81,6 +82,40 @@ function registerPlatformRoutes(app) {
     clearAuthCookie(res, req, PLATFORM_COOKIE);
     res.json({ success: true });
   });
+
+  app.post(
+    "/api/platform/auth/change-password",
+    attachPlatformUser,
+    requirePlatformAuth,
+    (req, res) => {
+      try {
+        const { currentPassword, newPassword } = req.body || {};
+        const user = platformChangePassword(
+          req.platformUser.id,
+          currentPassword,
+          newPassword
+        );
+        recordSecurityEvent({
+          eventType: "platform.password_changed",
+          actorUserId: req.platformUser.id,
+          actorLabel: req.platformUser.email || null,
+          ip: clientIp(req),
+        });
+        const { clearAuthCookie, PLATFORM_COOKIE } = require("./session-cookie");
+        clearAuthCookie(res, req, PLATFORM_COOKIE);
+        res.json({ success: true, user });
+      } catch (err) {
+        recordSecurityEvent({
+          eventType: "platform.password_change_failed",
+          severity: "warning",
+          actorUserId: req.platformUser?.id || null,
+          ip: clientIp(req),
+          detail: String(err.message || "").slice(0, 120),
+        });
+        res.status(400).json({ error: err.message });
+      }
+    }
+  );
 
   app.get("/api/platform/auth/me", attachPlatformUser, requirePlatformAuth, (req, res) => {
     res.json({ user: req.platformUser, pricing: pricingSummary(), stripeConfigured: isStripeConfigured() });
