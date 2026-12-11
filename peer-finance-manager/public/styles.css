@@ -560,7 +560,8 @@ tr.detail-subtotal td { font-weight: 700; border-top: 1px solid #cbd5e1; }
 .detail.hidden { display: none; }
 .money { font-variant-numeric: tabular-nums; }
 .money-neg { color: #b3261e; font-variant-numeric: tabular-nums; }
-.enc-loan-group { margin-bottom: 1.25rem; }
+.enc-loan-group { margin: 1.75rem 0; }
+.enc-loan-group .subtle { margin-bottom: 0.5rem; }
 tr.enc-missing td { color: #6b7280; font-style: italic; }
 .badge {
   display: inline-block;
