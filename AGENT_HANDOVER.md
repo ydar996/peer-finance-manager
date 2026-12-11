@@ -175,6 +175,12 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Login 500 on failed sign-in fixed.** `/api/auth/login`
+  catch block referenced `organizationSlug`/`loginId`/`portal` destructured
+  inside `try`, so every failed login threw ReferenceError -> 500 HTML page
+  instead of 401 `{error}`. Hoisted destructuring above `try` in
+  lib/auth-routes.js. **Production:** `git push`.
+
 - **2026-12-10** - **Guarantor/borrower collateral encumbrance system.**
   New lib/loan-collateral-service.js + loan_collateral_pledges table
   (loan_id, member_id, role, pledged_amount, balance_at_pledge).
