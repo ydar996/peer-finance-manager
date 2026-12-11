@@ -175,6 +175,10 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Encumbrance loan-group spacing.** Increased the
+  vertical gap between each loan's header line and the surrounding
+  tables so consecutive loan groups no longer run together visually.
+
 - **2026-12-11** - **Record a Pledge panel collapsed by default.** The
   Encumbrance tab's Record a Pledge details no longer renders open on
   page load; the Fill In buttons on unrecorded party rows still expand
