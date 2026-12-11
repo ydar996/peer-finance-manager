@@ -175,6 +175,11 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Record a Pledge panel collapsed by default.** The
+  Encumbrance tab's Record a Pledge details no longer renders open on
+  page load; the Fill In buttons on unrecorded party rows still expand
+  it and prefill loan/member/role.
+
 - **2026-12-11** - **Encumbrance report uses known guarantor rosters.**
   Bank-lot loans linked to a loans-table row via flexxforms_applications
   disbursement_tx_id now inherit that row's guarantor1_id/guarantor2_id
