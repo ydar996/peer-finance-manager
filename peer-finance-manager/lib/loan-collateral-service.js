@@ -212,6 +212,7 @@ function listPledgeableLoans() {
         disbursementDate: lot.disbursementDate,
         status: lot.status,
         source: "bank_ledger",
+        guarantors: [],
       });
     }
   } catch (_) {}
@@ -220,11 +221,17 @@ function listPledgeableLoans() {
     for (const loan of db
       .prepare(
         `SELECT l.id, l.borrower_id AS borrowerId, l.principal, l.start_date AS startDate,
-                l.status,
-                COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS borrower
+                l.status, l.guarantor1_id AS guarantor1Id, l.guarantor2_id AS guarantor2Id,
+                COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS borrower,
+                COALESCE(NULLIF(TRIM(mp1.display_name), ''), m1.name) AS guarantor1Name,
+                COALESCE(NULLIF(TRIM(mp2.display_name), ''), m2.name) AS guarantor2Name
          FROM loans l
          JOIN members m ON m.id = l.borrower_id
          LEFT JOIN member_profiles mp ON mp.member_id = m.id
+         LEFT JOIN members m1 ON m1.id = l.guarantor1_id
+         LEFT JOIN member_profiles mp1 ON mp1.member_id = m1.id
+         LEFT JOIN members m2 ON m2.id = l.guarantor2_id
+         LEFT JOIN member_profiles mp2 ON mp2.member_id = m2.id
          ORDER BY l.id`
       )
       .all()) {
@@ -251,6 +258,16 @@ function listPledgeableLoans() {
         disbursementDate: loan.startDate,
         status: loan.status,
         source: "loans_table",
+        guarantors: [loan.guarantor1Id, loan.guarantor2Id]
+          .map((id, i) =>
+            id
+              ? {
+                  id: Number(id),
+                  name: i === 0 ? loan.guarantor1Name : loan.guarantor2Name,
+                }
+              : null
+          )
+          .filter(Boolean),
       });
     }
   } catch (_) {}
@@ -529,6 +546,96 @@ function listAllEncumbranceRows() {
   }));
 }
 
+/** Report grouped by loan: every pledgeable loan with a row per expected
+ * party (borrower + guarantor slots), pledge state filled in where
+ * recorded and placeholders where it still needs manual entry. Net
+ * available is unclamped so over-encumbered members show a negative. */
+function listEncumbranceReport() {
+  const db = getDb();
+  ensureLoanCollateralSchema(db);
+  const partyRow = ({ role, memberId = null, memberName = null, pledge = null }) => {
+    const balance = memberId != null ? getMemberDepositAccountBalance(memberId) : null;
+    const encumberedTotal =
+      memberId != null ? getMemberEncumberedTotal(memberId) : null;
+    return {
+      role,
+      memberId,
+      memberName:
+        memberName || (memberId != null ? memberDisplayName(memberId) : null),
+      pledgeId: pledge?.id ?? null,
+      pledgedAmount: pledge?.pledgedAmount ?? null,
+      encumbered: pledge?.encumbered ?? null,
+      released: pledge?.released ?? null,
+      recorded: Boolean(pledge),
+      memberDepositBalance: balance,
+      memberNetAvailable:
+        balance != null && encumberedTotal != null
+          ? round2(balance - encumberedTotal)
+          : null,
+    };
+  };
+  const loans = listPledgeableLoans().map((opt) => {
+    const states = listPledgeStatesForKey({
+      loanId: opt.loanId,
+      disbursementTxId: opt.disbursementTxId,
+    });
+    const borrowerPledge = states.find((s) => s.role === "borrower") || null;
+    const guarantorPledges = states.filter((s) => s.role === "guarantor");
+    const parties = [
+      partyRow({
+        role: "borrower",
+        memberId: opt.borrowerId,
+        memberName: opt.borrower,
+        pledge: borrowerPledge,
+      }),
+    ];
+    if (opt.source === "loans_table") {
+      for (const g of opt.guarantors || []) {
+        parties.push(
+          partyRow({
+            role: "guarantor",
+            memberId: g.id,
+            memberName: g.name,
+            pledge:
+              guarantorPledges.find(
+                (p) => Number(p.memberId) === Number(g.id)
+              ) || null,
+          })
+        );
+      }
+    }
+    for (const p of guarantorPledges) {
+      if (!parties.some((x) => Number(x.memberId) === Number(p.memberId))) {
+        parties.push(partyRow({ role: "guarantor", memberId: p.memberId, pledge: p }));
+      }
+    }
+    // Assurance loans carry two guarantors: pad unrecorded slots so the
+    // admin can see at a glance which pledges still need to be entered.
+    while (parties.filter((x) => x.role === "guarantor").length < 2) {
+      parties.push(partyRow({ role: "guarantor" }));
+    }
+    return {
+      loanKey: opt.loanId ? `loan:${opt.loanId}` : `tx:${opt.disbursementTxId}`,
+      loanId: opt.loanId,
+      disbursementTxId: opt.disbursementTxId,
+      label: opt.label,
+      borrower: opt.borrower,
+      principal: opt.principal,
+      outstanding: opt.outstanding,
+      disbursementDate: opt.disbursementDate,
+      status: opt.status,
+      source: opt.source,
+      parties,
+    };
+  });
+  const totalEncumbered = round2(
+    loans
+      .flatMap((l) => l.parties)
+      .reduce((sum, p) => sum + (p.encumbered || 0), 0)
+  );
+  return { loans, totalEncumbered };
+}
+
 module.exports = {
   ensureLoanCollateralSchema,
   recordLoanCollateralPledges,
@@ -544,4 +651,5 @@ module.exports = {
   getMemberEncumberedTotal,
   getMemberAvailableDepositBalance,
   listAllEncumbranceRows,
+  listEncumbranceReport,
 };

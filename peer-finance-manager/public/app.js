@@ -3668,12 +3668,12 @@ function depositActivityPanelHtml(p, memberId) {
     <h4 class="section-title">Contributions Account Activity</h4>
     <p class="subtle">Balance ${fmt.format(p.deposit_account_balance || 0)}${
       encumbered > 0.005
-        ? ` · Available to Withdraw or Pledge ${fmt.format(p.available_deposit_balance ?? 0)} · ${fmt.format(encumbered)} pledged to active loans`
+        ? `<span class="loans-col"> · Available to Withdraw or Pledge ${fmt.format(p.available_deposit_balance ?? 0)} · ${fmt.format(encumbered)} pledged to active loans</span>`
         : ""
     } · ${txCount} transaction${txCount === 1 ? "" : "s"} on record</p>
     ${
       pledges.length
-        ? `<div class="table-wrap compact">
+        ? `<div class="table-wrap compact loans-col">
       <h5 class="section-title">Loan Pledges on This Balance</h5>
       <table>
         <thead><tr><th>Backing Loan For</th><th>Role</th><th>Pledged</th><th>Still Encumbered</th><th>Released</th></tr></thead>
@@ -4177,7 +4177,7 @@ async function showProfile(memberId) {
           <p class="subtle">Contributions, Withdrawals, Distributions, ${membershipFeeLabel()}</p>
           ${
             Number(p.encumbered_deposit_balance || 0) > 0.005
-              ? `<p class="subtle">Available ${fmt.format(p.available_deposit_balance ?? 0)} · Pledged ${fmt.format(p.encumbered_deposit_balance)}</p>`
+              ? `<p class="subtle loans-col">Available ${fmt.format(p.available_deposit_balance ?? 0)} · Pledged ${fmt.format(p.encumbered_deposit_balance)}</p>`
               : ""
           }
           <p class="account-card-hint">Click for Full History</p>
@@ -11565,46 +11565,87 @@ async function loadEncumbrancePanel() {
     }
     const data = await rowsRes.json();
     const opts = await optsRes.json();
-    renderEncumbranceReport(data.rows || [], data.totalEncumbered || 0);
+    renderEncumbranceReport(data.loans || [], data.totalEncumbered || 0);
     renderEncumbrancePledgeForm(opts.loans || []);
   } catch (err) {
     body.innerHTML = `<p class="hint">${escapeHtml(err.message || "Unable to load the encumbrance report.")}</p>`;
   }
 }
 
-function renderEncumbranceReport(rows, total) {
+function renderEncumbranceReport(loans, total) {
   const body = $("#encumbranceReportBody");
   const badge = $("#encumbranceTotalBadge");
-  if (badge) badge.textContent = rows.length ? `${fmt.format(total)} Encumbered` : "";
-  if (!rows.length) {
+  if (badge) badge.textContent = total > 0.005 ? `${fmt.format(total)} Encumbered` : "";
+  if (!loans.length) {
     body.innerHTML =
-      '<p class="hint">No pledges recorded yet. Open Record a Pledge to capture collateral agreed on existing loans.</p>';
+      '<p class="hint">No loans on record. Import or record loans first, then capture their pledges below.</p>';
     return;
   }
-  body.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr>` +
-    `<th>Member</th><th>Role</th><th>Loan</th>` +
-    `<th class="money">Pledged</th><th class="money">Still Encumbered</th><th class="money">Released</th>` +
-    `<th class="money">Contributions Balance</th><th class="money">Available to Pledge/Withdraw</th><th></th>` +
-    `</tr></thead><tbody>` +
-    rows
-      .map(
-        (r) => `<tr>` +
-          `<td>${escapeHtml(r.memberName || `Member ${r.memberId}`)}</td>` +
-          `<td>${r.role === "borrower" ? "Borrower" : "Guarantor"}</td>` +
-          `<td>${escapeHtml(r.loanLabel || r.borrowerName || "-")}</td>` +
-          `<td class="money">${fmt.format(r.pledgedAmount)}</td>` +
-          `<td class="money">${fmt.format(r.encumbered)}</td>` +
-          `<td class="money">${fmt.format(r.released)}</td>` +
-          `<td class="money">${fmt.format(r.memberDepositBalance)}</td>` +
-          `<td class="money">${fmt.format(r.memberAvailableBalance)}</td>` +
-          `<td><button type="button" class="btn btn-small enc-pledge-del" data-id="${r.id}">Remove</button></td>` +
-          `</tr>`
-      )
-      .join("") +
-    `</tbody></table></div>`;
+  const money = (v) => (v == null ? ":" : fmt.format(v));
+  const group = loans
+    .map((loan) => {
+      const missing = loan.parties.filter((p) => !p.recorded).length;
+      const head =
+        `<p class="subtle"><strong>${escapeHtml(loan.label)}</strong>` +
+        `${loan.disbursementDate ? ` · Disbursed ${escapeHtml(loan.disbursementDate)}` : ""}` +
+        ` · Principal ${fmt.format(loan.principal || 0)}` +
+        ` · Outstanding ${fmt.format(loan.outstanding || 0)}` +
+        (missing ? ` · <strong>${missing} pledge${missing === 1 ? "" : "s"} not recorded</strong>` : ` · All pledges recorded`) +
+        `</p>`;
+      const rows = loan.parties
+        .map((p) => {
+          const role = p.role === "borrower" ? "Borrower" : "Guarantor";
+          const name = p.memberName || (p.role === "guarantor" ? "(not recorded)" : "-");
+          const net = p.memberNetAvailable;
+          const netCell =
+            net == null
+              ? ":"
+              : `<span${net < -0.005 ? ' class="money-neg"' : ""}>${fmt.format(net)}</span>`;
+          const action = p.recorded
+            ? `<button type="button" class="btn btn-small enc-pledge-del" data-id="${p.pledgeId}">Remove</button>`
+            : `<button type="button" class="btn btn-small enc-pledge-fill" data-loan="${loan.loanKey}" data-member="${p.memberId ?? ""}" data-role="${p.role}">Fill In</button>`;
+          return `<tr${p.recorded ? "" : ' class="enc-missing"'}>` +
+            `<td>${escapeHtml(name)}</td>` +
+            `<td>${role}</td>` +
+            `<td class="money">${money(p.pledgedAmount)}</td>` +
+            `<td class="money">${money(p.encumbered)}</td>` +
+            `<td class="money">${money(p.released)}</td>` +
+            `<td class="money">${money(p.memberDepositBalance)}</td>` +
+            `<td class="money">${netCell}</td>` +
+            `<td>${action}</td>` +
+            `</tr>`;
+        })
+        .join("");
+      return `<div class="enc-loan-group">${head}` +
+        `<div class="table-wrap"><table class="data-table compact"><thead><tr>` +
+        `<th>Member</th><th>Role</th>` +
+        `<th class="money">Pledged</th><th class="money">Still Encumbered</th><th class="money">Released</th>` +
+        `<th class="money">Contributions Balance</th><th class="money">Net Available</th><th></th>` +
+        `</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    })
+    .join("");
+  body.innerHTML = group;
   body.querySelectorAll(".enc-pledge-del").forEach((btn) => {
     btn.addEventListener("click", () => deleteEncumbrancePledge(btn.dataset.id));
   });
+  body.querySelectorAll(".enc-pledge-fill").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      prefillEncumbrancePledge(btn.dataset.loan, btn.dataset.member, btn.dataset.role)
+    );
+  });
+}
+
+function prefillEncumbrancePledge(loanKey, memberId, role) {
+  const loanSel = $("#encPledgeLoan");
+  const memberSel = $("#encPledgeMember");
+  const roleSel = $("#encPledgeRole");
+  const panel = $("#encumbranceRecordPanel");
+  if (panel) panel.open = true;
+  if (loanSel) loanSel.value = loanKey || "";
+  if (memberSel && memberId) memberSel.value = String(memberId);
+  if (roleSel) roleSel.value = role || "guarantor";
+  $("#encPledgeAmount")?.focus();
+  panel?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderEncumbrancePledgeForm(loans) {

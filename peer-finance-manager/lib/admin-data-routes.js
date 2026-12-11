@@ -227,12 +227,8 @@ function registerAdminDataRoutes(app, { requireAdmin, restoreOrgContext, upload 
 
   app.get("/api/admin/collateral-pledges", requireAdmin, (_req, res) => {
     try {
-      const { listAllEncumbranceRows } = require("./loan-collateral-service");
-      const rows = listAllEncumbranceRows();
-      res.json({
-        rows,
-        totalEncumbered: rows.reduce((sum, r) => sum + r.encumbered, 0),
-      });
+      const { listEncumbranceReport } = require("./loan-collateral-service");
+      res.json(listEncumbranceReport());
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
