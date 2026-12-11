@@ -769,6 +769,14 @@ function applyBankStatementAppend({
 
   if (counts.inserted > 0) {
     queueCooperativeBankLedgerCsvSync("append_import");
+    try {
+      const {
+        syncBankTrackedLoanInstallments,
+      } = require("./approved-loan-disbursement");
+      syncBankTrackedLoanInstallments();
+    } catch (_) {
+      /* installment sync is best-effort */
+    }
   }
 
   const ledger = getLedgerEndingBalance(null, preview.bankAccount?.id);

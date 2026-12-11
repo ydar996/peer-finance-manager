@@ -175,6 +175,20 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-10** - **Sync loan_installments from bank repayments for app-managed loans.**
+  New syncBankTrackedLoanInstallments() in approved-loan-disbursement.js
+  replays each bank-tracked loan's ledger-lot receipts onto its
+  loan_installments rows oldest-first (same allocation order as
+  applyLoanRepayment): paid_amount reflects real receipts, paid_date is
+  the covering repayment's date, loans flip active <-> paid_off.
+  Bank ledger is authoritative; manual paid_amount entries on
+  bank-tracked loans are overwritten by the replay. Called at both
+  import completion points (import-bank-ledger.js after
+  relinkApprovedLoanDisbursements; bank-import-append.js after apply)
+  and exposed on demand via POST
+  /api/admin/maintenance/sync-loan-installments. Closes the gap noted
+  in the prior entry: installments for app loans were stale by design.
+
 - **2026-12-10** - **Fix Loan Repayments Due double-counting app-managed loans.**
   A FlexxForms-approved loan is tracked twice once disbursed: the bank
   disbursement tx becomes a bank-ledger lot AND the approved schedule is

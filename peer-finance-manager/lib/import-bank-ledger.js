@@ -317,8 +317,12 @@ function importBankLedgerCore({
   db.prepare(`UPDATE bank_imports SET status = 'applied' WHERE id = ?`).run(importId);
 
   try {
-    const { relinkApprovedLoanDisbursements } = require("./approved-loan-disbursement");
+    const {
+      relinkApprovedLoanDisbursements,
+      syncBankTrackedLoanInstallments,
+    } = require("./approved-loan-disbursement");
     relinkApprovedLoanDisbursements();
+    syncBankTrackedLoanInstallments();
   } catch (_) {
     /* re-linking approved loan disbursements is best-effort */
   }
