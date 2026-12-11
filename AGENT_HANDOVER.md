@@ -175,6 +175,24 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Resend Executed Copies admin action.** Documents that
+  completed before the executed-copy feature shipped never emailed
+  signers their signed copy, and completed docs can now be re-delivered
+  on demand. POST /api/loans/:id/flexxforms-documents/:docRowId/
+  resend-executed (admin only) loads the loan_documents row, requires
+  status=completed, mints a fresh per-signer signing URL via the
+  FlexxForms POST /integrations/documents/:id/signing-token endpoint
+  (7-day TTL; download tokens from the original webhook expire in 24h
+  and cannot be re-minted), and calls notifyExecutedDocumentSigner for
+  each signer resolved to a member. Resend deliveries log under
+  loan-doc-executed-resend:* dedupe keys so every resend creates its own
+  audit batch instead of attaching to the original. UI: a Resend
+  Executed Copies button appears on each completed document in the Loan
+  Agreements panel (renderLoanAgreementEmbeds). Refactor:
+  resolveExecutedCopyRecipients extracted from
+  deliverExecutedDocumentCopies so both the webhook path and the resend
+  path share signer-to-member resolution. Deploy via git push only.
+
 - **2026-12-11** - **Self-service password change at both levels.**
   Cooperative level: the POST /api/auth/change-password endpoint already
   existed but was only reachable through the forced first-login screen.
