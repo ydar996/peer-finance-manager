@@ -224,6 +224,60 @@ function registerAdminDataRoutes(app, { requireAdmin, restoreOrgContext, upload 
       res.status(400).json({ error: err.message });
     }
   });
+
+  app.get("/api/admin/collateral-pledges", requireAdmin, (_req, res) => {
+    try {
+      const { listAllEncumbranceRows } = require("./loan-collateral-service");
+      const rows = listAllEncumbranceRows();
+      res.json({
+        rows,
+        totalEncumbered: rows.reduce((sum, r) => sum + r.encumbered, 0),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.get("/api/admin/collateral-pledges/options", requireAdmin, (_req, res) => {
+    try {
+      const { listPledgeableLoans } = require("./loan-collateral-service");
+      res.json({ loans: listPledgeableLoans() });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/admin/collateral-pledges", requireAdmin, (req, res) => {
+    try {
+      const { recordManualCollateralPledge } = require("./loan-collateral-service");
+      const { loanId, disbursementTxId, memberId, role, pledgedAmount } = req.body || {};
+      recordManualCollateralPledge({ loanId, disbursementTxId, memberId, role, pledgedAmount });
+      recordSecurityEvent({
+        organizationSlug: req.organization?.slug || req.user?.organizationSlug || null,
+        eventType: "admin.collateral_pledge_recorded",
+        actorUserId: req.user?.id || null,
+        actorLabel: req.user?.email || null,
+        ip: clientIp(req),
+        detail: `loanId=${loanId || "-"} txId=${disbursementTxId || "-"} member=${memberId} role=${role} amount=${pledgedAmount}`,
+      });
+      res.json({ success: true });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.delete("/api/admin/collateral-pledges/:id", requireAdmin, (req, res) => {
+    try {
+      const { deleteCollateralPledge } = require("./loan-collateral-service");
+      const result = deleteCollateralPledge(req.params.id);
+      if (!result.deleted) {
+        return res.status(404).json({ error: "Pledge not found" });
+      }
+      res.json({ success: true });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
 }
 
 module.exports = { registerAdminDataRoutes };

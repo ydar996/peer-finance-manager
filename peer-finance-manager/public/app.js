@@ -1804,6 +1804,9 @@ function switchTab(name, options = {}) {
   if (name === "messages" && currentUser?.role === "admin" && !sameTab) loadAdminMessagesPanel();
   if (name === "import" && currentUser?.role === "admin" && !sameTab) loadBankImportPanel();
   if (name === "status-report" && !sameTab) loadMonthlyStatusReportPanel();
+  if (name === "encumbrance" && currentUser?.role === "admin" && !sameTab) {
+    loadEncumbrancePanel();
+  }
   if (name === "meetings" && !sameTab) {
     loadCooperativeMeetingsPanel();
     if (currentUser?.role === "admin") loadEmailSendAudit();
@@ -2339,13 +2342,6 @@ async function loadBooks() {
             note: books.loanCount
               ? `${books.loanCount} Loans · Disbursed ${fmt.format(books.loansPrincipal)} · Repaid ${fmt.format(books.loansCollected)}`
               : `Disbursed ${fmt.format(books.loansPrincipal)} · Repaid ${fmt.format(books.loansCollected)}`,
-          })
-        : "",
-      loansUiEnabled() && (books.guarantorEncumbered || 0) > 0.005
-        ? bookCardHtml("guarantor-encumbrance", {
-            label: "Guarantor Encumbrance",
-            amount: books.guarantorEncumbered,
-            note: "Member Contributions Pledged to Active Loans",
           })
         : "",
       books.checkingBalance != null || books.ledgerCheckingBalance != null
@@ -11511,6 +11507,142 @@ function collectDocSignatoryIds() {
     if (id > 0 && !ids.includes(id)) ids.push(id);
   });
   return ids;
+}
+
+async function loadEncumbrancePanel() {
+  const body = $("#encumbranceReportBody");
+  if (!body || currentUser?.role !== "admin") return;
+  try {
+    const [rowsRes, optsRes] = await Promise.all([
+      fetch("/api/admin/collateral-pledges"),
+      fetch("/api/admin/collateral-pledges/options"),
+    ]);
+    if (!membersListCache.length) {
+      try {
+        const res = await fetch("/api/members");
+        membersListCache = (await res.json()).members || [];
+      } catch (_) {}
+    }
+    const data = await rowsRes.json();
+    const opts = await optsRes.json();
+    renderEncumbranceReport(data.rows || [], data.totalEncumbered || 0);
+    renderEncumbrancePledgeForm(opts.loans || []);
+  } catch (err) {
+    body.innerHTML = `<p class="hint">${escapeHtml(err.message || "Unable to load the encumbrance report.")}</p>`;
+  }
+}
+
+function renderEncumbranceReport(rows, total) {
+  const body = $("#encumbranceReportBody");
+  const badge = $("#encumbranceTotalBadge");
+  if (badge) badge.textContent = rows.length ? `${fmt.format(total)} Encumbered` : "";
+  if (!rows.length) {
+    body.innerHTML =
+      '<p class="hint">No pledges recorded yet. Open Record a Pledge to capture collateral agreed on existing loans.</p>';
+    return;
+  }
+  body.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr>` +
+    `<th>Member</th><th>Role</th><th>Loan</th>` +
+    `<th class="money">Pledged</th><th class="money">Still Encumbered</th><th class="money">Released</th>` +
+    `<th class="money">Contributions Balance</th><th class="money">Available to Pledge/Withdraw</th><th></th>` +
+    `</tr></thead><tbody>` +
+    rows
+      .map(
+        (r) => `<tr>` +
+          `<td>${escapeHtml(r.memberName || `Member ${r.memberId}`)}</td>` +
+          `<td>${r.role === "borrower" ? "Borrower" : "Guarantor"}</td>` +
+          `<td>${escapeHtml(r.loanLabel || r.borrowerName || "-")}</td>` +
+          `<td class="money">${fmt.format(r.pledgedAmount)}</td>` +
+          `<td class="money">${fmt.format(r.encumbered)}</td>` +
+          `<td class="money">${fmt.format(r.released)}</td>` +
+          `<td class="money">${fmt.format(r.memberDepositBalance)}</td>` +
+          `<td class="money">${fmt.format(r.memberAvailableBalance)}</td>` +
+          `<td><button type="button" class="btn btn-small enc-pledge-del" data-id="${r.id}">Remove</button></td>` +
+          `</tr>`
+      )
+      .join("") +
+    `</tbody></table></div>`;
+  body.querySelectorAll(".enc-pledge-del").forEach((btn) => {
+    btn.addEventListener("click", () => deleteEncumbrancePledge(btn.dataset.id));
+  });
+}
+
+function renderEncumbrancePledgeForm(loans) {
+  const loanSel = $("#encPledgeLoan");
+  const memberSel = $("#encPledgeMember");
+  if (!loanSel || !memberSel) return;
+  const memberName = (m) => m.name || m.displayName || `Member ${m.id}`;
+  loanSel.innerHTML =
+    '<option value="">Select Loan</option>' +
+    loans
+      .map((o) => {
+        const key = o.loanId ? `loan:${o.loanId}` : `tx:${o.disbursementTxId}`;
+        const bits = [
+          o.label,
+          o.disbursementDate ? `Disbursed ${o.disbursementDate}` : null,
+          o.status === "active"
+            ? `Outstanding ${fmt.format(o.outstanding)}`
+            : "Paid",
+        ]
+          .filter(Boolean)
+          .join(" - ");
+        return `<option value="${key}">${escapeHtml(bits)}</option>`;
+      })
+      .join("");
+  memberSel.innerHTML =
+    '<option value="">Select Member</option>' +
+    membersListCache
+      .filter((m) => m && m.id != null)
+      .map((m) => `<option value="${m.id}">${escapeHtml(memberName(m))}</option>`)
+      .join("");
+  const saveBtn = $("#encPledgeSave");
+  if (saveBtn) saveBtn.onclick = recordEncumbrancePledge;
+}
+
+async function recordEncumbrancePledge() {
+  const status = $("#encPledgeStatus");
+  const setStatus = (msg, ok) => { if (status) { status.textContent = msg; status.className = `status${ok ? " ok" : " err"}`; } };
+  const loanVal = $("#encPledgeLoan")?.value || "";
+  const [kind, rawId] = loanVal.split(":");
+  const payload = {
+    loanId: kind === "loan" ? Number(rawId) : null,
+    disbursementTxId: kind === "tx" ? Number(rawId) : null,
+    memberId: Number($("#encPledgeMember")?.value || 0),
+    role: $("#encPledgeRole")?.value || "guarantor",
+    pledgedAmount: Number($("#encPledgeAmount")?.value || 0),
+  };
+  if (!rawId) return setStatus("Select the loan this pledge backs.", false);
+  if (!payload.memberId) return setStatus("Select the member whose contributions were pledged.", false);
+  if (!(payload.pledgedAmount > 0)) return setStatus("Enter a pledged amount greater than zero.", false);
+  try {
+    const res = await fetch("/api/admin/collateral-pledges", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Unable to save the pledge.");
+    setStatus("Pledge recorded.", true);
+    const amountInput = $("#encPledgeAmount");
+    if (amountInput) amountInput.value = "";
+    loadEncumbrancePanel();
+  } catch (err) {
+    setStatus(err.message, false);
+  }
+}
+
+async function deleteEncumbrancePledge(id) {
+  if (!id) return;
+  if (!(await appConfirm("Remove this pledge? The member's encumbered balance updates immediately."))) return;
+  try {
+    const res = await fetch(`/api/admin/collateral-pledges/${id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Unable to remove the pledge.");
+    loadEncumbrancePanel();
+  } catch (err) {
+    const status = $("#encPledgeStatus");
+    if (status) { status.textContent = err.message; status.className = "status err"; }
+  }
 }
 
 async function loadFlexxFormsSettings() {
