@@ -154,9 +154,9 @@ function registerAuthRoutes(app, deps = {}) {
   });
 
   app.post("/api/auth/login", (req, res) => {
+    const { email, username, identifier, password, portal, organizationSlug } = req.body || {};
+    const loginId = identifier || username || email;
     try {
-      const { email, username, identifier, password, portal, organizationSlug } = req.body || {};
-      const loginId = identifier || username || email;
       const result = login(
         loginId,
         password,
