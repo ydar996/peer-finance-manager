@@ -217,12 +217,53 @@ function deleteCollateralPledge(pledgeId) {
 /** Loans that can carry pledges: every bank-ledger lot plus disbursed or
  * pending loans rows (approved application loans). */
 function listPledgeableLoans() {
+  const db = getDb();
+  const loanRows = db
+    .prepare(
+      `SELECT l.id, l.borrower_id AS borrowerId, l.principal, l.start_date AS startDate,
+              l.status, l.guarantor1_id AS guarantor1Id, l.guarantor2_id AS guarantor2Id,
+              COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS borrower,
+              COALESCE(NULLIF(TRIM(mp1.display_name), ''), m1.name) AS guarantor1Name,
+              COALESCE(NULLIF(TRIM(mp2.display_name), ''), m2.name) AS guarantor2Name
+       FROM loans l
+       JOIN members m ON m.id = l.borrower_id
+       LEFT JOIN member_profiles mp ON mp.member_id = m.id
+       LEFT JOIN members m1 ON m1.id = l.guarantor1_id
+       LEFT JOIN member_profiles mp1 ON mp1.member_id = m1.id
+       LEFT JOIN members m2 ON m2.id = l.guarantor2_id
+       LEFT JOIN member_profiles mp2 ON mp2.member_id = m2.id
+       ORDER BY l.id`
+    )
+    .all();
+  const loanById = new Map(loanRows.map((l) => [Number(l.id), l]));
+  const guarantorsOf = (loan) =>
+    [
+      { id: loan.guarantor1Id, name: loan.guarantor1Name },
+      { id: loan.guarantor2Id, name: loan.guarantor2Name },
+    ]
+      .filter((g) => g.id)
+      .map((g) => ({ id: Number(g.id), name: g.name }));
+  const linkedLoanForTx = (txId) =>
+    txId
+      ? db
+          .prepare(
+            `SELECT loan_id AS loanId FROM flexxforms_applications
+             WHERE disbursement_tx_id = ? AND loan_id IS NOT NULL LIMIT 1`
+          )
+          .get(Number(txId))?.loanId
+      : null;
+
   const options = [];
   try {
     const { getAllBankLoanLots } = require("./loan-ledger-service");
     for (const lot of getAllBankLoanLots() || []) {
+      // A bank lot that also has a loans-table row knows its guarantors;
+      // legacy-only lots keep unknown guarantor slots for manual entry.
+      const linkedLoanId = linkedLoanForTx(lot.disbursementId);
+      const linkedLoan = linkedLoanId ? loanById.get(Number(linkedLoanId)) : null;
       options.push({
         loanId: null,
+        linkedLoanId: linkedLoan ? Number(linkedLoan.id) : null,
         disbursementTxId: lot.disbursementId || null,
         borrowerId: lot.memberId,
         borrower: lot.borrower,
@@ -233,29 +274,13 @@ function listPledgeableLoans() {
         disbursementDate: lot.disbursementDate,
         status: lot.status,
         source: "bank_ledger",
-        guarantors: [],
+        guarantors: linkedLoan ? guarantorsOf(linkedLoan) : [],
+        guarantorSlotsKnown: Boolean(linkedLoan),
       });
     }
   } catch (_) {}
-  const db = getDb();
   try {
-    for (const loan of db
-      .prepare(
-        `SELECT l.id, l.borrower_id AS borrowerId, l.principal, l.start_date AS startDate,
-                l.status, l.guarantor1_id AS guarantor1Id, l.guarantor2_id AS guarantor2Id,
-                COALESCE(NULLIF(TRIM(mp.display_name), ''), m.name) AS borrower,
-                COALESCE(NULLIF(TRIM(mp1.display_name), ''), m1.name) AS guarantor1Name,
-                COALESCE(NULLIF(TRIM(mp2.display_name), ''), m2.name) AS guarantor2Name
-         FROM loans l
-         JOIN members m ON m.id = l.borrower_id
-         LEFT JOIN member_profiles mp ON mp.member_id = m.id
-         LEFT JOIN members m1 ON m1.id = l.guarantor1_id
-         LEFT JOIN member_profiles mp1 ON mp1.member_id = m1.id
-         LEFT JOIN members m2 ON m2.id = l.guarantor2_id
-         LEFT JOIN member_profiles mp2 ON mp2.member_id = m2.id
-         ORDER BY l.id`
-      )
-      .all()) {
+    for (const loan of loanRows) {
       // Skip loans rows already represented by a bank lot option.
       const appTx = db
         .prepare(
@@ -279,16 +304,8 @@ function listPledgeableLoans() {
         disbursementDate: loan.startDate,
         status: loan.status,
         source: "loans_table",
-        guarantors: [loan.guarantor1Id, loan.guarantor2Id]
-          .map((id, i) =>
-            id
-              ? {
-                  id: Number(id),
-                  name: i === 0 ? loan.guarantor1Name : loan.guarantor2Name,
-                }
-              : null
-          )
-          .filter(Boolean),
+        guarantors: guarantorsOf(loan),
+        guarantorSlotsKnown: true,
       });
     }
   } catch (_) {}
@@ -626,30 +643,31 @@ function listEncumbranceReport() {
         pledge: borrowerPledge,
       }),
     ];
-    if (opt.source === "loans_table") {
-      for (const g of opt.guarantors || []) {
-        parties.push(
-          partyRow({
-            role: "guarantor",
-            memberId: g.id,
-            memberName: g.name,
-            pledge:
-              guarantorPledges.find(
-                (p) => Number(p.memberId) === Number(g.id)
-              ) || null,
-          })
-        );
-      }
+    for (const g of opt.guarantors || []) {
+      parties.push(
+        partyRow({
+          role: "guarantor",
+          memberId: g.id,
+          memberName: g.name,
+          pledge:
+            guarantorPledges.find(
+              (p) => Number(p.memberId) === Number(g.id)
+            ) || null,
+        })
+      );
     }
     for (const p of guarantorPledges) {
       if (!parties.some((x) => Number(x.memberId) === Number(p.memberId))) {
         parties.push(partyRow({ role: "guarantor", memberId: p.memberId, pledge: p }));
       }
     }
-    // Assurance loans carry two guarantors: pad unrecorded slots so the
-    // admin can see at a glance which pledges still need to be entered.
-    while (parties.filter((x) => x.role === "guarantor").length < 2) {
-      parties.push(partyRow({ role: "guarantor" }));
+    // Assurance loans carry two guarantors. Pad slots only when the loan's
+    // guarantors are unknown (legacy bank-ledger lots); application-managed
+    // loans already record their guarantor roster - including none.
+    if (!opt.guarantorSlotsKnown) {
+      while (parties.filter((x) => x.role === "guarantor").length < 2) {
+        parties.push(partyRow({ role: "guarantor" }));
+      }
     }
     return {
       loanKey: opt.loanId ? `loan:${opt.loanId}` : `tx:${opt.disbursementTxId}`,

@@ -175,6 +175,16 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Encumbrance report uses known guarantor rosters.**
+  Bank-lot loans linked to a loans-table row via flexxforms_applications
+  disbursement_tx_id now inherit that row's guarantor1_id/guarantor2_id
+  roster (names included), and the two placeholder guarantor slots only
+  render when guarantor info is genuinely unknown (legacy lots with no
+  loans row). Application-managed loans with no guarantors - e.g. Yinka's
+  loan, where deposits covered the principal - no longer show phantom
+  "pledges not recorded" slots. Options carry guarantorSlotsKnown;
+  legacy lots still pad two manual-entry slots. Deploy via git push only.
+
 - **2026-12-11** - **Fix: pledges keyed loan_id vs disbursement_tx_id.**
   Pledges recorded before tx-keying carry only loan_id (e.g. Yinka's
   borrower pledge, keyed to loan 1 while the report lists the bank lot
