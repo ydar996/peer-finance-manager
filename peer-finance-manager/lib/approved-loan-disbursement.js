@@ -430,6 +430,132 @@ function applyApprovedLoanScheduleToLot(lot, memberId) {
   return true;
 }
 
+/**
+ * Replay bank-ledger repayments onto loan_installments for app-managed loans.
+ * Disbursement writes the approved schedule to loan_installments, but only
+ * manual applyLoanRepayment ever marked them paid - bank-imported repayments
+ * only ever reached the ledger lot. The lot is authoritative, so each tracked
+ * loan's installments are re-derived from its lot's receipts (oldest-first,
+ * the same allocation order applyLoanRepayment uses) and paid_date follows the
+ * receipt that covered each installment. Loans flip active <-> paid_off to
+ * match. Manual repayments on bank-tracked loans are invisible to the lot and
+ * therefore overwritten by this replay - by design, the bank ledger is the
+ * single source of truth for these loans.
+ */
+function syncBankTrackedLoanInstallments() {
+  const db = getDb();
+  try {
+    const { ensureMembershipApplicationSchema } = require("./flexxforms-membership-service");
+    ensureMembershipApplicationSchema(db);
+  } catch (_) {}
+  let apps = [];
+  try {
+    apps = db
+      .prepare(
+        `SELECT id, loan_id AS loanId, member_id AS memberId,
+                disbursement_tx_id AS disbursementTxId
+         FROM flexxforms_applications
+         WHERE kind = 'loan'
+           AND loan_id IS NOT NULL
+           AND disbursement_tx_id IS NOT NULL
+           AND disbursement_tx_id != 0`
+      )
+      .all();
+  } catch (_) {
+    return { synced: 0 };
+  }
+  if (!apps.length) return { synced: 0 };
+
+  const { getMemberLoanLedgerSummary } = require("./loan-ledger-service");
+  const byMember = new Map();
+  for (const app of apps) {
+    const memberId = Number(app.memberId);
+    if (!byMember.has(memberId)) byMember.set(memberId, []);
+    byMember.get(memberId).push(app);
+  }
+
+  const selInstallments = db.prepare(
+    `SELECT id, total_due AS totalDue, paid_amount AS paidAmount, paid_date AS paidDate
+     FROM loan_installments WHERE loan_id = ? ORDER BY installment_number`
+  );
+  const updInstallment = db.prepare(
+    `UPDATE loan_installments SET paid_amount = ?, paid_date = ? WHERE id = ?`
+  );
+  const selLoanStatus = db.prepare(`SELECT status FROM loans WHERE id = ?`);
+  const updLoanStatus = db.prepare(`UPDATE loans SET status = ? WHERE id = ?`);
+
+  let synced = 0;
+  for (const [memberId, memberApps] of byMember) {
+    let lots = [];
+    try {
+      lots = getMemberLoanLedgerSummary(memberId).lots;
+    } catch (_) {
+      continue;
+    }
+    for (const app of memberApps) {
+      const lot = lots.find(
+        (l) => Number(l.disbursementId) === Number(app.disbursementTxId)
+      );
+      if (!lot) continue;
+      const installments = selInstallments.all(app.loanId);
+      if (!installments.length) continue;
+
+      const receipts = (lot.repayments || [])
+        .map((r) => ({
+          date: String(r.date || "").slice(0, 10),
+          amount: Number(r.amount) || 0,
+        }))
+        .filter((r) => r.amount > 0.005);
+
+      let receiptIdx = 0;
+      let receiptRemaining = receipts.length ? receipts[0].amount : 0;
+      let hasUnpaid = false;
+      let changed = false;
+
+      for (const inst of installments) {
+        const owed = Math.max(0, Number(inst.totalDue) || 0);
+        let paid = 0;
+        let paidDate = null;
+        while (paid < owed - 0.005 && receiptIdx < receipts.length) {
+          const applied = Math.min(receiptRemaining, owed - paid);
+          paid += applied;
+          receiptRemaining -= applied;
+          paidDate = receipts[receiptIdx].date;
+          if (receiptRemaining <= 0.005) {
+            receiptIdx += 1;
+            receiptRemaining =
+              receiptIdx < receipts.length ? receipts[receiptIdx].amount : 0;
+          }
+        }
+        paid = round2(Math.min(paid, owed));
+        if (paid < owed - 0.005) hasUnpaid = true;
+        const prevDate = String(inst.paidDate || "").slice(0, 10) || null;
+        if (
+          Math.abs(paid - (Number(inst.paidAmount) || 0)) > 0.004 ||
+          paidDate !== prevDate
+        ) {
+          updInstallment.run(paid, paid > 0.005 ? paidDate : null, inst.id);
+          changed = true;
+        }
+      }
+
+      const loan = selLoanStatus.get(app.loanId);
+      if (loan) {
+        const next = hasUnpaid ? "active" : "paid_off";
+        if (
+          (next === "active" && loan.status === "paid_off") ||
+          (next === "paid_off" && loan.status === "active")
+        ) {
+          updLoanStatus.run(next, app.loanId);
+          changed = true;
+        }
+      }
+      if (changed) synced += 1;
+    }
+  }
+  return { synced };
+}
+
 module.exports = {
   AMOUNT_TOLERANCE,
   listPendingApprovedLoans,
@@ -437,6 +563,7 @@ module.exports = {
   applyApprovedLoanDisbursementMatches,
   markApprovedLoanDisbursed,
   relinkApprovedLoanDisbursements,
+  syncBankTrackedLoanInstallments,
   findApprovedTermsForLot,
   applyApprovedLoanScheduleToLot,
 };

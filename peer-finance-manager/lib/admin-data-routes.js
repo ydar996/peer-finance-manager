@@ -178,6 +178,26 @@ function registerAdminDataRoutes(app, { requireAdmin, restoreOrgContext, upload 
     }
   );
 
+  app.post(
+    "/api/admin/maintenance/sync-loan-installments",
+    requireAdmin,
+    (_req, res) => {
+      try {
+        const {
+          syncBankTrackedLoanInstallments,
+        } = require("./approved-loan-disbursement");
+        const result = syncBankTrackedLoanInstallments();
+        res.json({
+          success: true,
+          message: `Synced ${result.synced} bank-tracked loan installment schedule(s) from bank repayments.`,
+          ...result,
+        });
+      } catch (err) {
+        res.status(400).json({ error: err.message });
+      }
+    }
+  );
+
   app.post("/api/admin/maintenance/normalize-profiles", requireAdmin, (req, res) => {
     try {
       const apply = req.body?.apply === true || req.body?.apply === "true";
