@@ -13256,9 +13256,14 @@ function renderLoanAgreementEmbeds(docs) {
         ? `Guarantor agreement (${doc.guarantorName || "Guarantor"})`
         : "Borrower agreement";
     const frame = doc.embedUrl || doc.signUrl;
+    const resendBtn =
+      doc.status === "completed"
+        ? `<button type="button" class="btn resend-executed-btn" data-doc-row-id="${doc.id}">Resend Executed Copies</button>`
+        : "";
     blocks.push(
       `<div><p class="subtle">${escapeHtml(title)} · ${escapeHtml((doc.status || "pending").replaceAll("_", " "))}</p>
        ${signerLinks ? `<div class="loan-signer-links">${signerLinks}</div>` : ""}
+       ${resendBtn}
        ${frame ? `<iframe class="loan-agreement-frame" title="${escapeHtml(title)}" src="${escapeHtml(frame)}"></iframe>` : ""}</div>`
     );
   }
@@ -13279,6 +13284,27 @@ function renderLoanAgreementEmbeds(docs) {
     }
   }
   embeds.innerHTML = blocks.join("") || '<p class="subtle">No agreements created yet.</p>';
+  embeds.querySelectorAll(".resend-executed-btn").forEach((btn) => {
+    btn.addEventListener("click", () => resendExecutedCopies(btn.dataset.docRowId));
+  });
+}
+
+async function resendExecutedCopies(docRowId) {
+  const status = $("#loanAgreementsStatus");
+  if (!activeLoanAgreementsId || !docRowId) return;
+  if (status) status.textContent = "";
+  try {
+    const res = await fetch(
+      `/api/loans/${encodeURIComponent(activeLoanAgreementsId)}/flexxforms-documents/${encodeURIComponent(docRowId)}/resend-executed`,
+      { method: "POST", headers: { "Content-Type": "application/json" } }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to resend");
+    const n = (data.deliveries || []).length;
+    setFormStatus(status, `Executed copy sent to ${n} signer${n === 1 ? "" : "s"}.`, true);
+  } catch (err) {
+    setFormStatus(status, err.message, false);
+  }
 }
 
 async function createLoanAgreement(purpose) {

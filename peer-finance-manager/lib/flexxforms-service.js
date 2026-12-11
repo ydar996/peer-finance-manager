@@ -1846,6 +1846,37 @@ async function handleFormSubmitted(slug, payload) {
  * a member-portal notice plus email carrying FlexxForms' tokenized downloadUrl
  * for the flattened signed PDF - same bearer-link model as the signing link.
  */
+function resolveExecutedCopyRecipients(db, loanId, signers) {
+  const borrowerSigner = signers.find((s) => /borrower/i.test(s?.role || ""));
+  const borrowerRow = db
+    .prepare(`SELECT borrower_id FROM loans WHERE id = ?`)
+    .get(Number(loanId));
+  const borrowerName =
+    borrowerSigner?.name || memberSignerInfo(borrowerRow?.borrower_id)?.name;
+
+  const emailLookup = db.prepare(
+    `SELECT m.id
+     FROM members m
+     LEFT JOIN member_profiles mp ON mp.member_id = m.id
+     LEFT JOIN users u ON u.member_id = m.id
+     WHERE lower(mp.email) = ? OR lower(u.email) = ?
+     LIMIT 1`
+  );
+  const seen = new Set();
+  const recipients = [];
+  for (const signer of signers || []) {
+    let memberId = signer?.memberId != null ? Number(signer.memberId) : null;
+    if (!memberId && signer?.email) {
+      const email = String(signer.email).trim().toLowerCase();
+      memberId = Number(emailLookup.get(email, email)?.id) || null;
+    }
+    if (!memberId || seen.has(memberId)) continue;
+    seen.add(memberId);
+    recipients.push({ memberId, signer });
+  }
+  return { borrowerName, recipients };
+}
+
 function deliverExecutedDocumentCopies(
   db,
   { loanId, docRowId, kind, signersJson, documentName, downloadUrl }
@@ -1857,50 +1888,101 @@ function deliverExecutedDocumentCopies(
     } catch (_) {}
     if (!Array.isArray(signers) || !signers.length) return;
 
-    const borrowerSigner = signers.find((s) => /borrower/i.test(s?.role || ""));
-    const borrowerRow = db
-      .prepare(`SELECT borrower_id FROM loans WHERE id = ?`)
-      .get(Number(loanId));
-    const borrowerName =
-      borrowerSigner?.name || memberSignerInfo(borrowerRow?.borrower_id)?.name;
-
-    const emailLookup = db.prepare(
-      `SELECT m.id
-       FROM members m
-       LEFT JOIN member_profiles mp ON mp.member_id = m.id
-       LEFT JOIN users u ON u.member_id = m.id
-       WHERE lower(mp.email) = ? OR lower(u.email) = ?
-       LIMIT 1`
+    const { borrowerName, recipients } = resolveExecutedCopyRecipients(
+      db,
+      loanId,
+      signers
     );
 
     const { notifyExecutedDocumentSigner } = require("./loan-application-notify");
-    const seen = new Set();
-    const deliveries = [];
-    for (const signer of signers) {
-      let memberId = signer?.memberId != null ? Number(signer.memberId) : null;
-      if (!memberId && signer?.email) {
-        const email = String(signer.email).trim().toLowerCase();
-        memberId = Number(emailLookup.get(email, email)?.id) || null;
-      }
-      if (!memberId || seen.has(memberId)) continue;
-      seen.add(memberId);
-      deliveries.push(
-        Promise.resolve(
-          notifyExecutedDocumentSigner({
-            memberId,
-            signerName: signer?.notifyName || signer?.name || null,
-            borrowerName,
-            documentName: documentName || `${kind} document`,
-            downloadUrl,
-            dedupeKey: `loan-doc-executed:${docRowId}:${memberId}`,
-          })
-        ).catch(() => null)
-      );
-    }
+    const deliveries = recipients.map(({ memberId, signer }) =>
+      Promise.resolve(
+        notifyExecutedDocumentSigner({
+          memberId,
+          signerName: signer?.notifyName || signer?.name || null,
+          borrowerName,
+          documentName: documentName || `${kind} document`,
+          downloadUrl,
+          dedupeKey: `loan-doc-executed:${docRowId}:${memberId}`,
+        })
+      ).catch(() => null)
+    );
     Promise.all(deliveries).catch(() => {});
   } catch (_) {
     /* executed-copy delivery is best-effort */
   }
+}
+
+async function resendExecutedDocumentCopies(slug, loanId, docRowId) {
+  return runWithOrg(slug, async () => {
+    const db = getDb();
+    ensureLoanDocumentSchema(db);
+    const docRow = db
+      .prepare(
+        `SELECT id, kind, guarantor_name, signers_json, status, flexxforms_document_id
+         FROM loan_documents WHERE id = ? AND loan_id = ?`
+      )
+      .get(Number(docRowId), Number(loanId));
+    if (!docRow) throw new Error("Document not found for this loan");
+    if (docRow.status !== "completed") {
+      throw new Error("Document is not fully signed yet");
+    }
+    const ff = getOrganizationFlexxForms(slug);
+    if (!ff?.apiKey) throw new Error("FlexxForms is not connected");
+
+    let signers = [];
+    try {
+      signers = JSON.parse(docRow.signers_json || "[]");
+    } catch (_) {}
+    if (!Array.isArray(signers) || !signers.length) {
+      throw new Error("Document has no recorded signers");
+    }
+
+    const { borrowerName, recipients } = resolveExecutedCopyRecipients(
+      db,
+      loanId,
+      signers
+    );
+    const documentName =
+      docRow.kind === "guarantor"
+        ? "Personal Loan Guaranty Agreement"
+        : "Personal Loan Agreement";
+
+    const { notifyExecutedDocumentSigner } = require("./loan-application-notify");
+    const results = [];
+    for (const { memberId, signer } of recipients) {
+      let link = null;
+      try {
+        const tokenData = await flexxformsFetch(
+          `/integrations/documents/${encodeURIComponent(docRow.flexxforms_document_id)}/signing-token`,
+          {
+            method: "POST",
+            apiKey: ff.apiKey,
+            body: {
+              signerId: signer?.id || undefined,
+              signerEmail: signer?.email || undefined,
+              ttlSeconds: 604800,
+            },
+          }
+        );
+        link = tokenData?.signingUrl || null;
+      } catch (_) {
+        /* fall back to no link */
+      }
+      const res = await Promise.resolve(
+        notifyExecutedDocumentSigner({
+          memberId,
+          signerName: signer?.notifyName || signer?.name || null,
+          borrowerName,
+          documentName,
+          downloadUrl: link,
+          dedupeKey: `loan-doc-executed-resend:${docRowId}:${memberId}:${Date.now()}`,
+        })
+      ).catch((err) => ({ error: err.message }));
+      results.push({ memberId, signer: signer?.email || null, result: res });
+    }
+    return { docRowId: docRow.id, loanId: Number(loanId), deliveries: results };
+  });
 }
 
 function handleDocumentCompleted(slug, payload) {
@@ -2107,6 +2189,7 @@ module.exports = {
   refreshLoanDocumentStatuses,
   computeLoanSigningState,
   listLoanDocumentRows,
+  resendExecutedDocumentCopies,
   handleWebhook,
   reprocessMembershipApplicationWithFetch,
   listPendingApplications,

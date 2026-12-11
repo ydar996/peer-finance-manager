@@ -462,6 +462,27 @@ function registerFlexxFormsRoutes(app) {
   });
 
   app.post(
+    "/api/loans/:id/flexxforms-documents/:docRowId/resend-executed",
+    requireAuth,
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const slug = requestOrgSlug(req);
+        if (!slug) return res.status(400).json({ error: "Missing organization" });
+        const { resendExecutedDocumentCopies } = require("./flexxforms-service");
+        const result = await resendExecutedDocumentCopies(
+          slug,
+          req.params.id,
+          req.params.docRowId
+        );
+        res.json({ success: true, ...result });
+      } catch (err) {
+        res.status(400).json({ error: err.message });
+      }
+    }
+  );
+
+  app.post(
     "/api/loans/:id/flexxforms-documents",
     requireAuth,
     requireAdmin,
