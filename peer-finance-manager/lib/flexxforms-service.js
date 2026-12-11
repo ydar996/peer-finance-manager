@@ -1930,6 +1930,23 @@ async function resendExecutedDocumentCopies(slug, loanId, docRowId) {
     const ff = getOrganizationFlexxForms(slug);
     if (!ff?.apiKey) throw new Error("FlexxForms is not connected");
 
+    // Verify against live signing state — a stored completed flag can be
+    // wrong (document.updated webhooks used to mark unfinished docs complete).
+    const live = await flexxformsFetch(
+      `/integrations/documents/${encodeURIComponent(docRow.flexxforms_document_id)}`,
+      { apiKey: ff.apiKey }
+    ).catch(() => null);
+    const liveStatus = live?.signingStatus || live?.status || null;
+    if (liveStatus && liveStatus !== "completed") {
+      const next =
+        liveStatus === "partially_signed" ? "partially_signed" : "pending";
+      db.prepare(
+        `UPDATE loan_documents SET status = ?, completed_at = NULL WHERE id = ?`
+      ).run(next, docRow.id);
+      syncLoanDocumentLegacyColumns(db, Number(loanId));
+      throw new Error("Document is not fully signed yet");
+    }
+
     let signers = [];
     try {
       signers = JSON.parse(docRow.signers_json || "[]");
@@ -1986,7 +2003,7 @@ async function resendExecutedDocumentCopies(slug, loanId, docRowId) {
 }
 
 function handleDocumentCompleted(slug, payload) {
-  return runWithOrg(slug, () => {
+  return runWithOrg(slug, async () => {
     const db = getDb();
     ensureLoanDocumentSchema(db);
     const data = payload?.data || payload;
@@ -1995,6 +2012,43 @@ function handleDocumentCompleted(slug, payload) {
     const purpose = meta.purpose;
     const documentId = data.id || data.documentId || data.document_id;
     if (!loanId) return { ok: false, reason: "missing loanId" };
+
+    // Verify live signing state before stamping completed: document.updated
+    // and other documentId-bearing webhooks used to fall through to the
+    // completion branch and mark unfinished documents complete.
+    let liveStatus = null;
+    let liveSignersJson = null;
+    const ff = getOrganizationFlexxForms(slug);
+    if (documentId && ff?.apiKey) {
+      try {
+        const detail = await flexxformsFetch(
+          `/integrations/documents/${encodeURIComponent(documentId)}`,
+          { apiKey: ff.apiKey }
+        );
+        liveStatus = detail?.signingStatus || detail?.status || null;
+        if (Array.isArray(detail?.signers)) {
+          liveSignersJson = JSON.stringify(
+            detail.signers.map((s) => ({
+              id: s?.id || null,
+              label: s?.label || s?.role || s?.name || null,
+              name: s?.name || null,
+              email: s?.email || null,
+              signingUrl: s?.signingUrl || s?.signing_url || null,
+            }))
+          );
+        }
+      } catch (_) {
+        /* live check best-effort */
+      }
+    }
+    const declaresCompleted =
+      liveStatus === "completed" ||
+      (!liveStatus &&
+        (data.signingStatus === "completed" ||
+          data.status === "completed" ||
+          String(payload?.type || payload?.event || payload?.eventType || "")
+            .toLowerCase()
+            .includes("complete")));
 
     if (documentId) {
       const docRow = db
@@ -2005,11 +2059,30 @@ function handleDocumentCompleted(slug, payload) {
         )
         .get(loanId, String(documentId));
       if (docRow) {
+        if (!declaresCompleted) {
+          const next =
+            liveStatus === "partially_signed" ? "partially_signed" : "pending";
+          db.prepare(
+            `UPDATE loan_documents
+             SET status = ?, completed_at = NULL,
+                 signers_json = COALESCE(?, signers_json)
+             WHERE id = ?`
+          ).run(next, liveSignersJson, docRow.id);
+          syncLoanDocumentLegacyColumns(db, loanId);
+          return {
+            ok: true,
+            corrected: true,
+            status: next,
+            loanId,
+            loanDocumentId: docRow.id,
+          };
+        }
         db.prepare(
           `UPDATE loan_documents
-           SET status = 'completed', completed_at = datetime('now')
+           SET status = 'completed', completed_at = datetime('now'),
+               signers_json = COALESCE(?, signers_json)
            WHERE id = ?`
-        ).run(docRow.id);
+        ).run(liveSignersJson, docRow.id);
         syncLoanDocumentLegacyColumns(db, loanId);
         deliverExecutedDocumentCopies(db, {
           loanId,
@@ -2021,6 +2094,10 @@ function handleDocumentCompleted(slug, payload) {
         });
         return { ok: true, purpose, loanId, loanDocumentId: docRow.id };
       }
+    }
+
+    if (!declaresCompleted) {
+      return { ok: true, ignored: true, reason: "document not completed" };
     }
 
     if (purpose === "guarantor" || (!purpose && documentId)) {
@@ -2052,9 +2129,7 @@ function handleDocumentCompleted(slug, payload) {
 async function refreshLoanDocumentStatuses(slug, loanId) {
   const ff = getOrganizationFlexxForms(slug);
   if (!ff?.apiKey) return { refreshed: 0 };
-  const docs = listLoanDocumentRows(loanId).filter(
-    (d) => d.documentId && d.status !== "completed"
-  );
+  const docs = listLoanDocumentRows(loanId).filter((d) => d.documentId);
   if (!docs.length) return { refreshed: 0 };
   const db = getDb();
   ensureLoanDocumentSchema(db);
@@ -2079,7 +2154,7 @@ async function refreshLoanDocumentStatuses(slug, loanId) {
       db.prepare(
         `UPDATE loan_documents
          SET status = ?, signers_json = COALESCE(?, signers_json),
-             completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) ELSE completed_at END
+             completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) ELSE NULL END
          WHERE id = ?`
       ).run(next, signers ? JSON.stringify(signers) : null, next, doc.id);
       refreshed += 1;
@@ -2136,7 +2211,7 @@ async function handleWebhook(rawBody, headers) {
       (normalized.includes("updated") &&
         (payload?.data?.status === "completed" || payload?.status === "completed")))
   ) {
-    return { organizationSlug: org.slug, ...handleDocumentCompleted(org.slug, payload) };
+    return { organizationSlug: org.slug, ...(await handleDocumentCompleted(org.slug, payload)) };
   }
 
   // Fallback by payload shape
@@ -2144,7 +2219,7 @@ async function handleWebhook(rawBody, headers) {
     return { organizationSlug: org.slug, ...(await handleFormSubmitted(org.slug, payload)) };
   }
   if (payload.documentId || payload.data?.documentId || payload.data?.status === "completed") {
-    return { organizationSlug: org.slug, ...handleDocumentCompleted(org.slug, payload) };
+    return { organizationSlug: org.slug, ...(await handleDocumentCompleted(org.slug, payload)) };
   }
 
   return { organizationSlug: org.slug, ok: true, ignored: true, eventType };

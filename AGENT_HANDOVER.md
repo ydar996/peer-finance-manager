@@ -175,6 +175,27 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Fix: false 'completed' loan document statuses.** Any
+  webhook payload carrying a documentId fell through to
+  handleDocumentCompleted, which stamped loan_documents.status =
+  'completed' unconditionally. The document.updated webhooks fired by the
+  Dec 9 signer-name PATCHes marked Gbanju's two guaranty docs completed
+  while the borrower slot was still unsigned (Mutiu's guaranty stayed
+  wrongly 'completed'; Kamoru's was later corrected back to
+  partially_signed by a status refresh). Fixes: handleDocumentCompleted
+  is now async and verifies the live FlexxForms signingStatus before
+  stamping completed (document.completed events still work; anything
+  else downgrades the row to the real status instead of completing it);
+  refreshLoanDocumentStatuses now refreshes completed docs too (it
+  previously skipped them, leaving false marks stuck) and clears
+  completed_at on downgrade; the resend-executed endpoint live-verifies
+  before sending and self-heals stale rows; the legacy
+  guarantor_doc_status/borrower_doc_status fallthroughs are also gated
+  on verified completion. Doc 2 on prod self-heals to partially_signed
+  on the next refresh, which keeps the signing checklist at
+  awaiting_signatures until the borrower actually signs. Deploy via git
+  push only.
+
 - **2026-12-11** - **Resend Executed Copies admin action.** Documents that
   completed before the executed-copy feature shipped never emailed
   signers their signed copy, and completed docs can now be re-delivered
