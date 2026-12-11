@@ -2341,6 +2341,13 @@ async function loadBooks() {
               : `Disbursed ${fmt.format(books.loansPrincipal)} · Repaid ${fmt.format(books.loansCollected)}`,
           })
         : "",
+      loansUiEnabled() && (books.guarantorEncumbered || 0) > 0.005
+        ? bookCardHtml("guarantor-encumbrance", {
+            label: "Guarantor Encumbrance",
+            amount: books.guarantorEncumbered,
+            note: "Member Contributions Pledged to Active Loans",
+          })
+        : "",
       books.checkingBalance != null || books.ledgerCheckingBalance != null
         ? bookCardHtml("checking-balance", {
             label: "Current Bank Balance",
@@ -3657,9 +3664,38 @@ function depositActivityPanelHtml(p, memberId) {
     stmtMonths
       .map((m) => `<option value="${m.year}-${m.month}">${escapeHtml(m.label)}</option>`)
       .join("");
+  const encumbered = Number(p.encumbered_deposit_balance || 0);
+  const pledges = p.guarantee_pledges || [];
   return `
     <h4 class="section-title">Contributions Account Activity</h4>
-    <p class="subtle">Balance ${fmt.format(p.deposit_account_balance || 0)} · ${txCount} transaction${txCount === 1 ? "" : "s"} on record</p>
+    <p class="subtle">Balance ${fmt.format(p.deposit_account_balance || 0)}${
+      encumbered > 0.005
+        ? ` · Available to Withdraw or Pledge ${fmt.format(p.available_deposit_balance ?? 0)} · ${fmt.format(encumbered)} pledged to active loans`
+        : ""
+    } · ${txCount} transaction${txCount === 1 ? "" : "s"} on record</p>
+    ${
+      pledges.length
+        ? `<div class="table-wrap compact">
+      <h5 class="section-title">Loan Pledges on This Balance</h5>
+      <table>
+        <thead><tr><th>Backing Loan For</th><th>Role</th><th>Pledged</th><th>Still Encumbered</th><th>Released</th></tr></thead>
+        <tbody>${pledges
+          .map(
+            (pl) => `
+        <tr>
+          <td>${escapeHtml(pl.borrowerName || `Loan #${pl.loanId}`)}</td>
+          <td>${escapeHtml(pl.role === "borrower" ? "Own Loan" : "Guarantor")}</td>
+          <td class="money">${fmt.format(pl.pledgedAmount || 0)}</td>
+          <td class="money">${fmt.format(pl.encumbered || 0)}</td>
+          <td class="money">${fmt.format(pl.released || 0)}</td>
+        </tr>`
+          )
+          .join("")}</tbody>
+      </table>
+      <p class="subtle">Pledged amounts release as the borrower repays: guarantor portions release first, your own loan pledge releases last.</p>
+    </div>`
+        : ""
+    }
     <div class="field-row">
       <select class="statement-select" id="memberDepositStatementMonth" aria-label="Statement month">${stmtOptions}</select>
       <button type="button" class="btn small" id="downloadMemberDepositStatement" data-member-id="${memberId}">Download Statement (PDF)</button>
@@ -4141,6 +4177,11 @@ async function showProfile(memberId) {
           <h4>Contributions Account</h4>
           <p class="account-balance money">${fmt.format(p.deposit_account_balance || 0)}</p>
           <p class="subtle">Contributions, Withdrawals, Distributions, ${membershipFeeLabel()}</p>
+          ${
+            Number(p.encumbered_deposit_balance || 0) > 0.005
+              ? `<p class="subtle">Available ${fmt.format(p.available_deposit_balance ?? 0)} · Pledged ${fmt.format(p.encumbered_deposit_balance)}</p>`
+              : ""
+          }
           <p class="account-card-hint">Click for Full History</p>
         </button>
         ${p.share_capital_enabled ? `

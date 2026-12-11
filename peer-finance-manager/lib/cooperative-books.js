@@ -52,6 +52,21 @@ function sumByTypes(types, memberId = null) {
 function getMemberAccountSummary(memberId) {
   const db = getDb();
   const depositBalance = getMemberDepositAccountBalance(memberId);
+  let guaranteePledges = [];
+  let encumberedDepositBalance = 0;
+  let availableDepositBalance = depositBalance;
+  try {
+    const {
+      getMemberPledges,
+      getMemberAvailableDepositBalance,
+    } = require("./loan-collateral-service");
+    guaranteePledges = getMemberPledges(memberId);
+    encumberedDepositBalance =
+      Math.round(
+        guaranteePledges.reduce((sum, p) => sum + p.encumbered, 0) * 100
+      ) / 100;
+    availableDepositBalance = getMemberAvailableDepositBalance(memberId);
+  } catch (_) {}
   const { getMemberShareCapitalBalance, isShareCapitalEnabled } = require("./share-capital-service");
   const shareCapitalBalance = isShareCapitalEnabled()
     ? getMemberShareCapitalBalance(memberId)
@@ -75,6 +90,12 @@ function getMemberAccountSummary(memberId) {
     return sum + remaining;
   }, 0);
 
+  const pledgeFields = {
+    encumberedDepositBalance,
+    availableDepositBalance,
+    guaranteePledges,
+  };
+
   if (hasBankLoanLedger()) {
     const ledger = getMemberLoanLedgerSummary(memberId);
     return {
@@ -86,6 +107,7 @@ function getMemberAccountSummary(memberId) {
       paidLoans: ledger.paidLoanCount,
       loanLots: ledger.lots,
       loans,
+      ...pledgeFields,
     };
   }
 
@@ -98,6 +120,7 @@ function getMemberAccountSummary(memberId) {
     paidLoans: 0,
     loanLots: [],
     loans,
+    ...pledgeFields,
   };
 }
 
@@ -465,6 +488,14 @@ function getCooperativeBooks() {
       (hasBankLoanLedgerData ? bankLoanCollected : loanPortfolio.collected || 0) -
       (hasBankLoanLedgerData ? bankLoanPrincipal : loanPortfolio.principal || 0) -
       (expenses.total || 0),
+    guarantorEncumbered: (() => {
+      try {
+        const { listAllEncumbranceRows } = require("./loan-collateral-service");
+        return moneySum(listAllEncumbranceRows(), "encumbered");
+      } catch (_) {
+        return 0;
+      }
+    })(),
     dashboard: getDashboardMetrics(),
   };
 }
@@ -484,6 +515,7 @@ const BOOK_DETAIL_SLUGS = {
   "cd-balance": "CD Account",
   "checking-balance": "Bank Accounts",
   "bank-reconcile": "Bank Reconcile Status",
+  "guarantor-encumbrance": "Guarantor Encumbrance",
   "expected-cd-interest": "Expected CD Interest",
   "cd-interest-income": "CD Interest Income",
   "loan-interest-income": "Loan Interest Income",
@@ -599,6 +631,34 @@ function getBookDetail(slug) {
         expected: moneySum(detail.rows, "expected"),
         received: moneySum(detail.rows, "received"),
         stillDue: moneySum(detail.rows, "stillDue"),
+      },
+    };
+  }
+
+  if (slug === "guarantor-encumbrance") {
+    const { listAllEncumbranceRows } = require("./loan-collateral-service");
+    const rows = listAllEncumbranceRows();
+    return {
+      slug,
+      title,
+      navigateTab: "loans",
+      summary: rows.reduce((sum, row) => sum + row.encumbered, 0),
+      columns: [
+        { key: "memberName", label: "Member" },
+        { key: "role", label: "Role" },
+        { key: "borrowerName", label: "Backing Loan For" },
+        { key: "pledgedAmount", label: "Pledged", format: "money" },
+        { key: "encumbered", label: "Still Encumbered", format: "money" },
+        { key: "released", label: "Released", format: "money" },
+        { key: "memberDepositBalance", label: "Contributions Balance", format: "money" },
+        { key: "memberAvailableBalance", label: "Available to Pledge/Withdraw", format: "money" },
+      ],
+      rows,
+      footer: {
+        memberName: "Total",
+        pledgedAmount: moneySum(rows, "pledgedAmount"),
+        encumbered: moneySum(rows, "encumbered"),
+        released: moneySum(rows, "released"),
       },
     };
   }

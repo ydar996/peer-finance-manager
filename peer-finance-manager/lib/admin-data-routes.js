@@ -187,10 +187,20 @@ function registerAdminDataRoutes(app, { requireAdmin, restoreOrgContext, upload 
           syncBankTrackedLoanInstallments,
         } = require("./approved-loan-disbursement");
         const result = syncBankTrackedLoanInstallments();
+        let pledges = { ensured: 0 };
+        try {
+          const {
+            ensureLoanCollateralPledges,
+          } = require("./loan-collateral-service");
+          pledges = ensureLoanCollateralPledges();
+        } catch (_) {
+          /* pledge backfill is best-effort */
+        }
         res.json({
           success: true,
-          message: `Synced ${result.synced} bank-tracked loan installment schedule(s) from bank repayments.`,
+          message: `Synced ${result.synced} bank-tracked loan installment schedule(s) from bank repayments. Recorded ${pledges.ensured} collateral pledge(s).`,
           ...result,
+          pledges,
         });
       } catch (err) {
         res.status(400).json({ error: err.message });

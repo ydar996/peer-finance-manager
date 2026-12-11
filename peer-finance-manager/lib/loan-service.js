@@ -67,9 +67,12 @@ function roundMoney(value) {
 
 function loanCoveredByDeposits(borrowerId, principal) {
   const deposits = getMemberDepositAccountBalance(borrowerId);
+  const { getMemberAvailableDepositBalance } = require("./loan-collateral-service");
+  const available = getMemberAvailableDepositBalance(borrowerId);
   return {
-    covered: Number(principal) <= Number(deposits) + 0.005,
+    covered: Number(principal) <= Number(available) + 0.005,
     depositBalance: roundMoney(deposits),
+    availableBalance: roundMoney(available),
   };
 }
 

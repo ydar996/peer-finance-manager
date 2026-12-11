@@ -175,6 +175,24 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-10** - **Guarantor/borrower collateral encumbrance system.**
+  New lib/loan-collateral-service.js + loan_collateral_pledges table
+  (loan_id, member_id, role, pledged_amount, balance_at_pledge).
+  recordLoanCollateralPledges fires inside recordApprovedLoanDisbursement:
+  borrower pledge = min(deposits, principal); each guarantor pledges
+  min(deposits, principal - borrower deposits), joint and several.
+  Encumbrance is derived read-time from live bank-lot outstanding:
+  guarantor exposure = outstanding - borrower pledge (guarantors release
+  first, borrower last). Consumers: loanCoveredByDeposits + guarantor
+  pool checks now use available (unencumbered) balances; manual
+  withdrawal entry blocks amounts above available when pledges exist;
+  getMemberAccountSummary/member profile expose
+  encumbered/available/guarantee_pledges (member portal shows pledges
+  table + available figure); new Guarantor Encumbrance book card +
+  /api/books/detail/guarantor-encumbrance admin report. Backfill:
+  ensureLoanCollateralPledges runs inside the
+  /api/admin/maintenance/sync-loan-installments endpoint.
+
 - **2026-12-10** - **Executed document copies delivered to every signer.**
   When FlexxForms fires document.completed, handleDocumentCompleted now
   also calls deliverExecutedDocumentCopies: each signer on the
