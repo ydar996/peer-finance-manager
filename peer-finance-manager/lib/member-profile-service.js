@@ -128,6 +128,10 @@ function getMemberProfile(memberId) {
     name: formatPersonName(profile.ledger_account_name) || profile.ledger_account_name,
     share_capital_enabled: isShareCapitalEnabled(),
     deposit_account_balance: accounts.depositAccountBalance,
+    encumbered_deposit_balance: accounts.encumberedDepositBalance || 0,
+    available_deposit_balance:
+      accounts.availableDepositBalance ?? accounts.depositAccountBalance,
+    guarantee_pledges: accounts.guaranteePledges || [],
     share_capital_balance: accounts.shareCapitalBalance || 0,
     loan_account_balance: accounts.loanAccountBalance,
     loan_overpayment_credit: accounts.loanOverpaymentCredit || 0,

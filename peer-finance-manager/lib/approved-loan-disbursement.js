@@ -266,6 +266,17 @@ function markApprovedLoanDisbursed({
     /* column may be missing in an old test DB */
   }
 
+  try {
+    const { recordLoanCollateralPledges } = require("./loan-collateral-service");
+    recordLoanCollateralPledges({
+      loanId: row.loanId,
+      applicationId: id,
+      terms: { ...terms, borrowerId: memberId || row.memberId },
+    });
+  } catch (_) {
+    /* pledge recording is best-effort */
+  }
+
   return {
     applicationId: id,
     loanId: row.loanId || null,

@@ -46,6 +46,21 @@ function recordMemberDepositEntry({
   if (type === TRANSACTION_TYPES.WITHDRAWAL && signedAmount > 0) {
     signedAmount = -signedAmount;
   }
+  if (type === TRANSACTION_TYPES.WITHDRAWAL) {
+    const {
+      getMemberEncumberedTotal,
+      getMemberAvailableDepositBalance,
+    } = require("./loan-collateral-service");
+    const encumbered = getMemberEncumberedTotal(memberId);
+    const available = getMemberAvailableDepositBalance(memberId);
+    if (encumbered > 0.005 && Math.abs(signedAmount) > available + 0.005) {
+      throw new Error(
+        `Withdrawal exceeds the member's available contributions balance of ${available.toFixed(
+          2
+        )}: ${encumbered.toFixed(2)} is pledged to active loans.`
+      );
+    }
+  }
   if (type === TRANSACTION_TYPES.DEPOSIT && signedAmount < 0) {
     signedAmount = Math.abs(signedAmount);
   }

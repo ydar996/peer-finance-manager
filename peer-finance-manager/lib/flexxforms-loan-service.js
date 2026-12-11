@@ -12,7 +12,9 @@ const {
   loanCoveredByDeposits,
   isEligibleForLoan,
 } = require("./loan-service");
-const { getMemberDepositAccountBalance } = require("./balance-service");
+const {
+  getMemberAvailableDepositBalance,
+} = require("./loan-collateral-service");
 const { getLoanAnnualRate, normalizeAnnualRate } = require("./loan-policy-service");
 const { ACTIVE_DIRECTORY_SQL } = require("./membership-status-service");
 const {
@@ -498,7 +500,9 @@ function buildOfferedTerms({
     if (!guarantor2Id) missing.push(`Guarantor 2${guarantor2Name ? ` (${guarantor2Name})` : ""}`);
     if (missing.length) {
       const err = new Error(
-        `This amount exceeds the borrower's contributions account (${coverage.depositBalance.toFixed(
+        `This amount exceeds the borrower's available contributions account (${(
+          coverage.availableBalance ?? coverage.depositBalance
+        ).toFixed(
           2
         )}). Two guarantors are required. Not matched to active members: ${missing.join(", ")}.`
       );
@@ -520,19 +524,21 @@ function buildOfferedTerms({
     g1 = {
       memberId: guarantor1Id,
       name: memberDisplayName(guarantor1Id) || guarantor1Name || null,
-      deposits: roundMoneyLocal(getMemberDepositAccountBalance(guarantor1Id)),
+      deposits: roundMoneyLocal(getMemberAvailableDepositBalance(guarantor1Id)),
     };
     g2 = {
       memberId: guarantor2Id,
       name: memberDisplayName(guarantor2Id) || guarantor2Name || null,
-      deposits: roundMoneyLocal(getMemberDepositAccountBalance(guarantor2Id)),
+      deposits: roundMoneyLocal(getMemberAvailableDepositBalance(guarantor2Id)),
     };
-    const totalPool = roundMoneyLocal(coverage.depositBalance + g1.deposits + g2.deposits);
+    const borrowerAvailable =
+      coverage.availableBalance ?? coverage.depositBalance;
+    const totalPool = roundMoneyLocal(borrowerAvailable + g1.deposits + g2.deposits);
     if (amount > totalPool + 0.005) {
       const err = new Error(
-        `Loan amount exceeds the combined contributions of borrower and guarantors (${totalPool.toFixed(
+        `Loan amount exceeds the combined available contributions of borrower and guarantors (${totalPool.toFixed(
           2
-        )}). Borrower ${coverage.depositBalance.toFixed(2)} + guarantors ${(
+        )}). Borrower ${borrowerAvailable.toFixed(2)} + guarantors ${(
           g1.deposits + g2.deposits
         ).toFixed(2)}.`
       );
@@ -565,7 +571,8 @@ function buildOfferedTerms({
     coverageCheck: {
       borrowerId,
       borrowerName: borrowerName || null,
-      borrowerDeposits: coverage.depositBalance,
+      borrowerDeposits: coverage.availableBalance ?? coverage.depositBalance,
+      borrowerTotalDeposits: coverage.depositBalance,
       guarantor1Id: g1?.memberId || null,
       guarantor1Name: g1?.name || null,
       guarantor1Deposits: g1?.deposits ?? null,
