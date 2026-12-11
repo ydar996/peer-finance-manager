@@ -175,6 +175,19 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Fix: pledges keyed loan_id vs disbursement_tx_id.**
+  Pledges recorded before tx-keying carry only loan_id (e.g. Yinka's
+  borrower pledge, keyed to loan 1 while the report lists the bank lot
+  tx:16796) and pledges on bank-ledger loans carry only
+  disbursement_tx_id. listLoanPledgeStates and listTxPledgeStates now
+  follow the flexxforms_applications disbursement_tx_id to loan_id
+  mapping in both directions so either view finds the pledge;
+  getMemberPledges and listAllEncumbranceRows dedupe by pledge id since
+  one pledge can surface under both keys. recordManualCollateralPledge
+  resolves the loans-table id from a tx key and backfills the missing
+  disbursement_tx_id on existing loan-keyed rows so the keyed upsert
+  updates rather than duplicating. Deploy via git push only.
+
 - **2026-12-11** - **Encumbrance report now lists every loan.** The
   Guarantor Encumbrance tab groups the report by loan: every bank-ledger
   lot and every loans-table loan shows a borrower row plus two guarantor
