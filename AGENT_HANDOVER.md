@@ -175,6 +175,26 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-11** - **Encumbrance report now lists every loan.** The
+  Guarantor Encumbrance tab groups the report by loan: every bank-ledger
+  lot and every loans-table loan shows a borrower row plus two guarantor
+  slots. Recorded pledges show pledged/encumbered/released and the
+  member's contributions balance; unrecorded slots show a placeholder
+  row (named where the loan row knows the guarantor, "(not recorded)"
+  where the name still needs manual entry on bank-legacy loans) with a
+  Fill In button that opens Record a Pledge with the loan, member, and
+  role prefilled. The Record a Pledge panel is now open by default. Net
+  Available is intentionally unclamped so over-encumbered members show a
+  negative (red) figure; enforcement paths still clamp available balance
+  at zero, and recordManualCollateralPledge already accepts pledges
+  above a member's balance since legacy over-encumbrance is expected
+  during backfill. The Encumbrance tab and member-facing pledge display
+  are now gated on the loans toggle (loans-col) so they hide when loans
+  are disabled. New service fn listEncumbranceReport; GET
+  /api/admin/collateral-pledges returns {loans, totalEncumbered}.
+  listPledgeableLoans now includes loans-table guarantor1/2 ids+names.
+  Deploy via git push only.
+
 - **2026-12-11** - **Fix: false 'completed' loan document statuses.** Any
   webhook payload carrying a documentId fell through to
   handleDocumentCompleted, which stamped loan_documents.status =
