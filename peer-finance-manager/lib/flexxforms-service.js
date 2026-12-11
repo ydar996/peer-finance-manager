@@ -1840,6 +1840,69 @@ async function handleFormSubmitted(slug, payload) {
   });
 }
 
+/**
+ * Once all signers have signed, every party gets a copy of the executed
+ * document (borrower, guarantor, and the Cooperative's signatory). Delivery is
+ * a member-portal notice plus email carrying FlexxForms' tokenized downloadUrl
+ * for the flattened signed PDF - same bearer-link model as the signing link.
+ */
+function deliverExecutedDocumentCopies(
+  db,
+  { loanId, docRowId, kind, signersJson, documentName, downloadUrl }
+) {
+  try {
+    let signers = [];
+    try {
+      signers = JSON.parse(signersJson || "[]");
+    } catch (_) {}
+    if (!Array.isArray(signers) || !signers.length) return;
+
+    const borrowerSigner = signers.find((s) => /borrower/i.test(s?.role || ""));
+    const borrowerRow = db
+      .prepare(`SELECT borrower_id FROM loans WHERE id = ?`)
+      .get(Number(loanId));
+    const borrowerName =
+      borrowerSigner?.name || memberSignerInfo(borrowerRow?.borrower_id)?.name;
+
+    const emailLookup = db.prepare(
+      `SELECT m.id
+       FROM members m
+       LEFT JOIN member_profiles mp ON mp.member_id = m.id
+       LEFT JOIN users u ON u.member_id = m.id
+       WHERE lower(mp.email) = ? OR lower(u.email) = ?
+       LIMIT 1`
+    );
+
+    const { notifyExecutedDocumentSigner } = require("./loan-application-notify");
+    const seen = new Set();
+    const deliveries = [];
+    for (const signer of signers) {
+      let memberId = signer?.memberId != null ? Number(signer.memberId) : null;
+      if (!memberId && signer?.email) {
+        const email = String(signer.email).trim().toLowerCase();
+        memberId = Number(emailLookup.get(email, email)?.id) || null;
+      }
+      if (!memberId || seen.has(memberId)) continue;
+      seen.add(memberId);
+      deliveries.push(
+        Promise.resolve(
+          notifyExecutedDocumentSigner({
+            memberId,
+            signerName: signer?.notifyName || signer?.name || null,
+            borrowerName,
+            documentName: documentName || `${kind} document`,
+            downloadUrl,
+            dedupeKey: `loan-doc-executed:${docRowId}:${memberId}`,
+          })
+        ).catch(() => null)
+      );
+    }
+    Promise.all(deliveries).catch(() => {});
+  } catch (_) {
+    /* executed-copy delivery is best-effort */
+  }
+}
+
 function handleDocumentCompleted(slug, payload) {
   return runWithOrg(slug, () => {
     const db = getDb();
@@ -1854,7 +1917,8 @@ function handleDocumentCompleted(slug, payload) {
     if (documentId) {
       const docRow = db
         .prepare(
-          `SELECT id FROM loan_documents
+          `SELECT id, kind, guarantor_name, signers_json
+           FROM loan_documents
            WHERE loan_id = ? AND flexxforms_document_id = ? LIMIT 1`
         )
         .get(loanId, String(documentId));
@@ -1865,6 +1929,14 @@ function handleDocumentCompleted(slug, payload) {
            WHERE id = ?`
         ).run(docRow.id);
         syncLoanDocumentLegacyColumns(db, loanId);
+        deliverExecutedDocumentCopies(db, {
+          loanId,
+          docRowId: docRow.id,
+          kind: docRow.kind,
+          signersJson: docRow.signers_json,
+          documentName: data.documentName || data.name || docRow.kind || "Loan Document",
+          downloadUrl: data.downloadUrl || data.download_url || null,
+        });
         return { ok: true, purpose, loanId, loanDocumentId: docRow.id };
       }
     }

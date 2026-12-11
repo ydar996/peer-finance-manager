@@ -219,6 +219,34 @@ const CATALOG = [
     },
   },
   {
+    id: "loan_document_executed",
+    title: "Loan Document Executed",
+    description:
+      "Sent to every signer on a loan document once all parties have signed. Includes a secure link to download the fully executed PDF for their records. The Cooperative signatory also receives a copy.",
+    placeholders: [
+      { token: "memberName", meaning: "Signer name" },
+      { token: "orgName", meaning: "Cooperative name" },
+      { token: "documentName", meaning: "Signed document" },
+      { token: "borrowerName", meaning: "Borrower the loan belongs to" },
+      { token: "downloadUrl", meaning: "Secure link to the executed PDF" },
+      { token: "portalUrl", meaning: "Member portal sign-in link" },
+    ],
+    defaultSubject: "{{orgName}}: Executed Copy: {{documentName}}",
+    defaultBody:
+      "Hello {{memberName}},\n\n" +
+      "All parties have signed the {{documentName}} for {{borrowerName}}'s loan.\n\n" +
+      "Download your executed copy for your records:\n" +
+      "{{downloadUrl}}\n\n" +
+      "You can also view this notice in the member portal:\n{{portalUrl}}",
+    sample: {
+      memberName: "Mutiu Saliu",
+      documentName: "Personal Loan Guaranty Agreement",
+      borrowerName: "Gbanju Aruwayo-Obe",
+      downloadUrl:
+        "https://flexxforms.netlify.app/api/integrations/documents/abc123/download?token=xyz",
+    },
+  },
+  {
     id: "loan_disbursed",
     title: "Loan Disbursed",
     description:

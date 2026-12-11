@@ -175,6 +175,17 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-10** - **Executed document copies delivered to every signer.**
+  When FlexxForms fires document.completed, handleDocumentCompleted now
+  also calls deliverExecutedDocumentCopies: each signer on the
+  loan_documents row (borrower, guarantor, Cooperative signatory - by
+  memberId, falling back to email lookup) gets a member-portal notice +
+  email with the payload's tokenized downloadUrl for the flattened
+  signed PDF (same bearer-link model as signing links). New email
+  template loan_document_executed + notifyExecutedDocumentSigner in
+  loan-application-notify.js. Dedupe key loan-doc-executed:{docRowId}:{memberId}.
+  Legacy guarantor/borrower_doc_status fallback paths do NOT deliver.
+
 - **2026-12-10** - **Sync loan_installments from bank repayments for app-managed loans.**
   New syncBankTrackedLoanInstallments() in approved-loan-disbursement.js
   replays each bank-tracked loan's ledger-lot receipts onto its
