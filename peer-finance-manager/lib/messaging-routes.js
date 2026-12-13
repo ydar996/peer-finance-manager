@@ -8,6 +8,7 @@ const {
   getUnreadSummary,
   getThreadDetail,
   replyToThread,
+  markThreadUnread,
   resolveAttachmentFile,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BYTES,
@@ -183,6 +184,20 @@ function registerMessagingRoutes(
       res.status(err.status || 500).json({ error: err.message });
     }
   });
+
+  app.post(
+    "/api/me/messages/threads/:id/unread",
+    requireAuth,
+    requireActiveMemberAccount,
+    (req, res) => {
+      try {
+        markThreadUnread(req.user, Number(req.params.id));
+        res.json({ ok: true, unread: getUnreadSummary(req.user) });
+      } catch (err) {
+        res.status(err.status || 500).json({ error: err.message });
+      }
+    }
+  );
 
   app.post("/api/me/messages/threads", requireAuth, requireActiveMemberAccount, (req, res) => {
     try {

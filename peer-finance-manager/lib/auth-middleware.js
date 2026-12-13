@@ -77,6 +77,9 @@ function requireMemberSelf(paramName = "id") {
 function blockWritesUnlessAdmin(req, res, next) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
   if (canWrite(req.user)) return next();
+  // Member self-service namespace: /api/me/* routes enforce their own
+  // requireAuth + requireActiveMemberAccount + participant checks.
+  if (req.path.startsWith("/me/")) return next();
   res.status(403).json({
     error:
       req.user?.role === ROLES.STAFF

@@ -1110,6 +1110,39 @@
           </div>
         </div>
         <div class="messages-layout member-messages-layout" id="memberMessagesLayout">
+          <div class="messages-inbox card messages-surface">
+            <div class="messages-inbox-list-view" id="memberMessagesListView">
+              <div class="messages-card-head">
+                <h3>Inbox</h3>
+                <p class="subtle">Open a Conversation to Read the Full Thread.</p>
+              </div>
+              <ul class="messages-thread-list" id="memberMessagesThreadList">
+                <li class="hint">Loading…</li>
+              </ul>
+            </div>
+            <div class="messages-thread-view hidden" id="memberMessagesThreadView">
+              <div class="messages-thread-toolbar">
+                <button type="button" class="btn small messages-back-btn" id="memberMessagesBackBtn">← Inbox</button>
+                <button type="button" class="btn small" id="memberMessagesMarkUnreadBtn">Mark Unread</button>
+              </div>
+              <div class="messages-thread-head">
+                <h3 id="memberMessagesThreadSubject">Message</h3>
+                <p class="subtle" id="memberMessagesThreadMeta"></p>
+              </div>
+              <div class="messages-thread-messages" id="memberMessagesThreadMessages"></div>
+              <div id="memberLoanTermsInboxCard" class="loan-terms-inbox-card hidden"></div>
+              <form id="memberMessageReplyForm" class="entry-form messages-form messages-reply-form">
+                <label class="messages-field">
+                  <span class="messages-field-label">Reply</span>
+                  <textarea id="memberMessageReplyBody" rows="4" maxlength="100000" placeholder="Write a reply…"></textarea>
+                </label>
+                <div class="messages-form-actions">
+                  <button type="submit" class="btn primary">Send Reply</button>
+                </div>
+              </form>
+              <p id="memberMessageReplyStatus" class="status"></p>
+            </div>
+          </div>
           <div class="messages-compose card messages-surface" id="memberMessageComposeCard">
             <div class="messages-card-head">
               <h3>Message Cooperative Admin</h3>
@@ -1129,38 +1162,6 @@
               </div>
             </form>
             <p id="memberMessageComposeStatus" class="status"></p>
-          </div>
-          <div class="messages-inbox card messages-surface">
-            <div class="messages-inbox-list-view" id="memberMessagesListView">
-              <div class="messages-card-head">
-                <h3>Inbox</h3>
-                <p class="subtle">Open a Conversation to Read the Full Thread.</p>
-              </div>
-              <ul class="messages-thread-list" id="memberMessagesThreadList">
-                <li class="hint">Loading…</li>
-              </ul>
-            </div>
-            <div class="messages-thread-view hidden" id="memberMessagesThreadView">
-              <div class="messages-thread-toolbar">
-                <button type="button" class="btn small messages-back-btn" id="memberMessagesBackBtn">← Inbox</button>
-              </div>
-              <div class="messages-thread-head">
-                <h3 id="memberMessagesThreadSubject">Message</h3>
-                <p class="subtle" id="memberMessagesThreadMeta"></p>
-              </div>
-              <div class="messages-thread-messages" id="memberMessagesThreadMessages"></div>
-              <div id="memberLoanTermsInboxCard" class="loan-terms-inbox-card hidden"></div>
-              <form id="memberMessageReplyForm" class="entry-form messages-form messages-reply-form">
-                <label class="messages-field">
-                  <span class="messages-field-label">Reply</span>
-                  <textarea id="memberMessageReplyBody" rows="4" maxlength="100000" placeholder="Write a reply…"></textarea>
-                </label>
-                <div class="messages-form-actions">
-                  <button type="submit" class="btn primary">Send Reply</button>
-                </div>
-              </form>
-              <p id="memberMessageReplyStatus" class="status"></p>
-            </div>
           </div>
         </div>
       </section>

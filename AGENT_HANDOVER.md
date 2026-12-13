@@ -175,6 +175,25 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-13** - **Fix: member portal could not write (403 on every
+  POST).** blockWritesUnlessAdmin is mounted globally on /api and
+  canWrite() is admin-only, so all member self-service writes failed
+  with "You do not have permission to make changes": messaging
+  compose/reply, profile edit/photo, loan terms accept/reject/claim.
+  The middleware now exempts /me/ paths - every /api/me/* route already
+  carries requireAuth + requireActiveMemberAccount + participant/self
+  checks. Members could read but never interact; regression of the
+  global write guard. Deploy via git push only.
+
+- **2026-12-13** - **Member messages: inbox first + Mark Unread.** The
+  member Messages panel was a single column with the compose form first
+  and the Inbox pushed below the fold - threads effectively invisible.
+  Layout reordered: Inbox card first, compose card second. New member
+  action: POST /api/me/messages/threads/:id/unread resets the
+  participant's last_read_at (whole thread counts unread again); a Mark
+  Unread button sits in the member thread toolbar next to Back to Inbox.
+  markThreadUnread added to messaging-service. Deploy via git push only.
+
 - **2026-12-11** - **Encumbrance loan-group spacing.** Increased the
   vertical gap between each loan's header line and the surrounding
   tables so consecutive loan groups no longer run together visually.

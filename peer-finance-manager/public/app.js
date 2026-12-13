@@ -14274,6 +14274,25 @@ $("#memberMessagesBackBtn")?.addEventListener("click", () => {
   loadMemberMessagesPanel();
 });
 
+$("#memberMessagesMarkUnreadBtn")?.addEventListener("click", async () => {
+  const status = $("#memberMessageReplyStatus");
+  if (!memberMessagesActiveThreadId) return;
+  try {
+    const res = await fetch(
+      `/api/me/messages/threads/${encodeURIComponent(memberMessagesActiveThreadId)}/unread`,
+      { method: "POST" }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to mark unread");
+    updateUnreadBadge($("#memberMessagesUnreadBadge"), data.unread);
+    showMemberMessagesList();
+    await loadMemberMessagesPanel();
+    setFormStatus(status, "", true);
+  } catch (err) {
+    setFormStatus(status, err.message, false);
+  }
+});
+
 document.querySelectorAll('input[name="adminMessageAudience"]').forEach((input) => {
   input.addEventListener("change", syncAdminAudiencePicker);
 });
