@@ -483,6 +483,27 @@ function registerFlexxFormsRoutes(app) {
   );
 
   app.post(
+    "/api/loans/:id/flexxforms-documents/:docRowId/remind-signers",
+    requireAuth,
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const slug = requestOrgSlug(req);
+        if (!slug) return res.status(400).json({ error: "Missing organization" });
+        const { remindPendingDocumentSigners } = require("./flexxforms-service");
+        const result = await remindPendingDocumentSigners(
+          slug,
+          req.params.id,
+          req.params.docRowId
+        );
+        res.json({ success: true, ...result });
+      } catch (err) {
+        res.status(400).json({ error: err.message });
+      }
+    }
+  );
+
+  app.post(
     "/api/loans/:id/flexxforms-documents",
     requireAuth,
     requireAdmin,
