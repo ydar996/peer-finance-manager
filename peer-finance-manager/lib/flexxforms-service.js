@@ -2002,6 +2002,175 @@ async function resendExecutedDocumentCopies(slug, loanId, docRowId) {
   });
 }
 
+function collectUnsignedSignerIds(live) {
+  const signatures =
+    live?.signatures && typeof live.signatures === "object" ? live.signatures : {};
+  const blocks = Array.isArray(live?.blocks) ? live.blocks : [];
+  const unsigned = new Set();
+  const markTarget = (targetId, signerId) => {
+    if (!targetId || !signerId) return;
+    const entry = signatures[targetId];
+    const signed =
+      typeof entry?.imageDataUrl === "string" &&
+      entry.imageDataUrl.startsWith("data:image/");
+    if (!signed) unsigned.add(String(signerId));
+  };
+  for (const block of blocks) {
+    if (!block) continue;
+    if (block.type === "signature") {
+      markTarget(block.id, block.signerId);
+      continue;
+    }
+    if (block.type === "signature_row" || block.type === "page_initials") {
+      for (const slot of Array.isArray(block.slots) ? block.slots : []) {
+        markTarget(slot?.id, slot?.signerId);
+      }
+      continue;
+    }
+    const inline = block.inlineFields && typeof block.inlineFields === "object"
+      ? block.inlineFields
+      : {};
+    for (const field of Object.values(inline)) {
+      if (field?.type === "signature" || field?.type === "initials") {
+        markTarget(field.id, field.signerId);
+      }
+    }
+  }
+  return unsigned;
+}
+
+async function remindPendingDocumentSigners(slug, loanId, docRowId) {
+  return runWithOrg(slug, async () => {
+    const db = getDb();
+    ensureLoanDocumentSchema(db);
+    const docRow = db
+      .prepare(
+        `SELECT id, kind, guarantor_name, signers_json, status, flexxforms_document_id
+         FROM loan_documents WHERE id = ? AND loan_id = ?`
+      )
+      .get(Number(docRowId), Number(loanId));
+    if (!docRow) throw new Error("Document not found for this loan");
+    const ff = getOrganizationFlexxForms(slug);
+    if (!ff?.apiKey) throw new Error("FlexxForms is not connected");
+
+    const live = await flexxformsFetch(
+      `/integrations/documents/${encodeURIComponent(docRow.flexxforms_document_id)}`,
+      { apiKey: ff.apiKey }
+    ).catch(() => null);
+    const liveStatus = live?.signingStatus || live?.status || null;
+    if (liveStatus === "completed" || (!liveStatus && docRow.status === "completed")) {
+      db.prepare(
+        `UPDATE loan_documents SET status = 'completed', completed_at = COALESCE(completed_at, datetime('now')) WHERE id = ?`
+      ).run(docRow.id);
+      syncLoanDocumentLegacyColumns(db, Number(loanId));
+      throw new Error("Document is already fully signed");
+    }
+    const nextStatus =
+      liveStatus === "partially_signed"
+        ? "partially_signed"
+        : liveStatus === "pending"
+          ? "pending"
+          : docRow.status;
+    if (nextStatus !== docRow.status) {
+      db.prepare(`UPDATE loan_documents SET status = ? WHERE id = ?`).run(
+        nextStatus,
+        docRow.id
+      );
+      syncLoanDocumentLegacyColumns(db, Number(loanId));
+    }
+
+    let signers = [];
+    try {
+      signers = JSON.parse(docRow.signers_json || "[]");
+    } catch (_) {}
+    if (!Array.isArray(signers) || !signers.length) {
+      throw new Error("Document has no recorded signers");
+    }
+
+    const unsignedIds = collectUnsignedSignerIds(live);
+    const pendingSigners = signers.filter(
+      (s) => s?.id && unsignedIds.has(String(s.id))
+    );
+    const targets = pendingSigners.length ? pendingSigners : signers;
+    if (!targets.length) throw new Error("No unsigned signers found");
+
+    const { borrowerName, recipients } = resolveExecutedCopyRecipients(
+      db,
+      loanId,
+      signers
+    );
+    const memberIdBySignerId = new Map();
+    for (const { memberId, signer } of recipients) {
+      if (signer?.id) memberIdBySignerId.set(String(signer.id), memberId);
+    }
+    const documentName =
+      docRow.kind === "guarantor"
+        ? "Personal Loan Guaranty Agreement"
+        : "Personal Loan Agreement";
+    const { notifyLoanDocumentSigner } = require("./loan-application-notify");
+
+    const deliveries = [];
+    let signersChanged = false;
+    for (const signer of targets) {
+      let link = null;
+      try {
+        const tokenData = await flexxformsFetch(
+          `/integrations/documents/${encodeURIComponent(docRow.flexxforms_document_id)}/signing-token`,
+          {
+            method: "POST",
+            apiKey: ff.apiKey,
+            body: {
+              signerId: signer?.id || undefined,
+              signerEmail: signer?.email || undefined,
+              ttlSeconds: 604800,
+            },
+          }
+        );
+        link = tokenData?.signingUrl || null;
+      } catch (_) {
+        /* leave link null */
+      }
+      if (link) {
+        signer.signingUrl = link;
+        signersChanged = true;
+      }
+      const memberId = memberIdBySignerId.get(String(signer?.id)) ?? null;
+      let notice = null;
+      if (memberId) {
+        notice = await Promise.resolve(
+          notifyLoanDocumentSigner({
+            memberId,
+            signerName: signer.notifyName || signer.name || null,
+            borrowerName: borrowerName || null,
+            documentName,
+            signingUrl: link || signer?.signingUrl || "",
+            dedupeKey: `loan-doc-remind:${docRowId}:${memberId}:${Date.now()}`,
+          })
+        ).catch((err) => ({ error: err.message }));
+      }
+      deliveries.push({
+        memberId,
+        signer: signer?.email || null,
+        label: signer?.label || null,
+        signingUrl: link,
+        result: notice,
+      });
+    }
+    if (signersChanged) {
+      db.prepare(`UPDATE loan_documents SET signers_json = ? WHERE id = ?`).run(
+        JSON.stringify(signers),
+        docRow.id
+      );
+    }
+    return {
+      docRowId: docRow.id,
+      loanId: Number(loanId),
+      status: nextStatus,
+      deliveries,
+    };
+  });
+}
+
 function handleDocumentCompleted(slug, payload) {
   return runWithOrg(slug, async () => {
     const db = getDb();
@@ -2265,6 +2434,7 @@ module.exports = {
   computeLoanSigningState,
   listLoanDocumentRows,
   resendExecutedDocumentCopies,
+  remindPendingDocumentSigners,
   handleWebhook,
   reprocessMembershipApplicationWithFetch,
   listPendingApplications,

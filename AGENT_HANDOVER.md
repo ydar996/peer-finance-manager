@@ -57,7 +57,20 @@ Documentation is the handoff contract between sessions. If it is stale, the next
 | Data backup / restore on production | **USER-GUIDE.md** §25, **UPLOAD-DATA-TO-PRODUCTION.md** |
 | Port numbers | **Ports in Use by Applications.md** (project copy + Desktop master) |
 
-### Changelog rule
+#- **2026-12-14** - **Loan docs: Remind Unsigned Signers.** Stored
+  signingUrl tokens expire, which left member portal Sign buttons and
+  emailed links dead on pending docs. New POST
+  /api/loans/:id/flexxforms-documents/:docRowId/remind-signers (admin):
+  fetches live FlexxForms detail, detects unsigned signature slots per
+  signer id, mints a fresh 7-day signing token for each unsigned
+  signer, persists the new URLs into signers_json (member portal Sign
+  buttons work again), and emails each unsigned signer via
+  notifyLoanDocumentSigner under loan-doc-remind:* dedupe keys.
+  Self-heals stored status when live says completed/other. UI: Remind
+  Unsigned Signers button on non-completed docs in the Loan Agreements
+  panel. Deploy via git push only.
+
+## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:
 
