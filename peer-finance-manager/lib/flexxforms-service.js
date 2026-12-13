@@ -2087,7 +2087,31 @@ async function remindPendingDocumentSigners(slug, loanId, docRowId) {
       throw new Error("Document has no recorded signers");
     }
 
-    const unsignedIds = collectUnsignedSignerIds(live);
+    // The document detail response does not carry the signatures map; the
+    // signing-token view does. Mint one token, then read which slots signed.
+    let unsignedIds = new Set();
+    try {
+      const probe = await flexxformsFetch(
+        `/integrations/documents/${encodeURIComponent(docRow.flexxforms_document_id)}/signing-token`,
+        {
+          method: "POST",
+          apiKey: ff.apiKey,
+          body: {
+            signerId: signers[0]?.id || undefined,
+            signerEmail: signers[0]?.email || undefined,
+            ttlSeconds: 300,
+          },
+        }
+      );
+      if (probe?.signingToken) {
+        const signView = await flexxformsFetch(
+          `/integrations/documents/${encodeURIComponent(docRow.flexxforms_document_id)}/sign?token=${encodeURIComponent(probe.signingToken)}`
+        );
+        unsignedIds = collectUnsignedSignerIds(signView);
+      }
+    } catch (_) {
+      /* detection best-effort; falls back to all signers below */
+    }
     const pendingSigners = signers.filter(
       (s) => s?.id && unsignedIds.has(String(s.id))
     );
