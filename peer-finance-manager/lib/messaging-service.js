@@ -863,6 +863,16 @@ function markThreadRead(user, threadId) {
   ).run(now, threadId, user.id);
 }
 
+/** Flag a whole conversation unread again for the calling participant. */
+function markThreadUnread(user, threadId) {
+  const db = getDb();
+  ensureMessagingSchema(db);
+  requireParticipant(user, threadId);
+  db.prepare(
+    `UPDATE coop_message_participants SET last_read_at = NULL WHERE thread_id = ? AND user_id = ?`
+  ).run(threadId, user.id);
+}
+
 function listThreadMessages(threadId) {
   const db = getDb();
   ensureMessagingSchema(db);
@@ -1036,6 +1046,7 @@ module.exports = {
   getThreadDetail,
   replyToThread,
   markThreadRead,
+  markThreadUnread,
   resolveAttachmentFile,
   formatMessageBody,
   senderDisplayName,
