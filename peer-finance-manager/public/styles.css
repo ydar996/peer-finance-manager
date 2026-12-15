@@ -2911,7 +2911,9 @@ tr.loan-row:hover { background: #f8fafc; }
 }
 .messages-thread-item-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 600;
   color: #0f172a;
   font-size: 0.95rem;
