@@ -70,6 +70,24 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   Unsigned Signers button on non-completed docs in the Loan Agreements
   panel. Deploy via git push only.
 
+- **2026-12-15** - **Loan docs: signed-PDF archive + admin download.** Admins can now
+  retrieve the flattened signed PDF for any loan document on demand.
+  GET /api/loans/:id/flexxforms-documents/:docRowId/download serves a
+  locally archived copy when present, else pulls from FlexxForms via a
+  new API-key-authed branch on /integrations/documents/:id/download
+  (FlexxForms backend change, deployed same day). The download-token
+  link path still works for webhook emails. On document.completed the
+  webhook URL is now fetched within its 24h TTL and archived under
+  data/uploads/loan-documents/, so future docs keep a permanent copy.
+  UI: Download Signed PDF button on each doc in Loan Agreements.
+  Requires the FlexxForms deploy for docs completed before this change.
+
+- **2026-12-15** - **Fix: member inbox ReferenceError.** threadCounterpartLabel
+  read a bare organizationName variable that only exists as a function
+  parameter elsewhere: members hit ReferenceError and the whole thread
+  list failed to render (admins skip that branch, so it only affected
+  the member portal). Now reads currentUser.organizationName.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:

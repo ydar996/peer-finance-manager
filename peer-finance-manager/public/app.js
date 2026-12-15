@@ -13301,10 +13301,12 @@ function renderLoanAgreementEmbeds(docs) {
       doc.status === "completed"
         ? `<button type="button" class="btn resend-executed-btn" data-doc-row-id="${doc.id}">Resend Executed Copies</button>`
         : `<button type="button" class="btn remind-signers-btn" data-doc-row-id="${doc.id}">Remind Unsigned Signers</button>`;
+    const downloadBtn = `<button type="button" class="btn download-doc-btn" data-doc-row-id="${doc.id}">Download Signed PDF</button>`;
     blocks.push(
       `<div><p class="subtle">${escapeHtml(title)} · ${escapeHtml((doc.status || "pending").replaceAll("_", " "))}</p>
        ${signerLinks ? `<div class="loan-signer-links">${signerLinks}</div>` : ""}
        ${actionBtn}
+       ${downloadBtn}
        ${frame ? `<iframe class="loan-agreement-frame" title="${escapeHtml(title)}" src="${escapeHtml(frame)}"></iframe>` : ""}</div>`
     );
   }
@@ -13330,6 +13332,9 @@ function renderLoanAgreementEmbeds(docs) {
   });
   embeds.querySelectorAll(".remind-signers-btn").forEach((btn) => {
     btn.addEventListener("click", () => remindPendingSigners(btn.dataset.docRowId));
+  });
+  embeds.querySelectorAll(".download-doc-btn").forEach((btn) => {
+    btn.addEventListener("click", () => downloadLoanDocument(btn));
   });
 }
 
@@ -13371,6 +13376,42 @@ async function remindPendingSigners(docRowId) {
     if (activeLoanAgreementsId) await openLoanAgreementsPanel(activeLoanAgreementsId);
   } catch (err) {
     setFormStatus(status, err.message, false);
+  }
+}
+
+async function downloadLoanDocument(button) {
+  const docRowId = button?.dataset.docRowId;
+  if (!activeLoanAgreementsId || !docRowId) return;
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = "Downloading...";
+  try {
+    const res = await fetch(
+      `/api/loans/${encodeURIComponent(activeLoanAgreementsId)}/flexxforms-documents/${encodeURIComponent(docRowId)}/download`
+    );
+    if (!res.ok) {
+      let message = "Failed to download document";
+      try {
+        const data = await res.json();
+        message = data.error || message;
+      } catch (_) {}
+      throw new Error(message);
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = match?.[1] || `Loan-${activeLoanAgreementsId}-signed.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(link.href);
+  } catch (err) {
+    setFormStatus($("#loanAgreementsStatus"), err.message, false);
+  } finally {
+    button.disabled = false;
+    button.textContent = original;
   }
 }
 
@@ -13717,7 +13758,7 @@ async function refreshMyMessagesEntry() {
 
 function threadCounterpartLabel(thread) {
   if (currentUser?.role === "member") {
-    return String(organizationName || "").trim() || "Cooperative";
+    return String(currentUser?.organizationName || "").trim() || "Cooperative";
   }
   if (thread.audience === "all") return "All Members";
   if (thread.counterpartName) {
