@@ -11,7 +11,7 @@ const {
   updateOrganizationAdminEmail,
   ASSURANCE_SLUG,
 } = require("./organization-service");
-const { getDb } = require("../db/database");
+const { getDb, DATA_DIR } = require("../db/database");
 const { runWithOrg } = require("./org-context");
 
 const FLEXXFORMS_LOGIN_URL = "https://flexxforms.netlify.app/login";
@@ -144,6 +144,17 @@ function ensureLoanDocumentSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_loan_docs_loan ON loan_documents(loan_id);
     CREATE INDEX IF NOT EXISTS idx_loan_docs_doc ON loan_documents(flexxforms_document_id);
   `);
+
+  const docCols = db.prepare(`PRAGMA table_info(loan_documents)`).all().map((c) => c.name);
+  const addDoc = (name, sql) => {
+    if (docCols.includes(name)) return;
+    try {
+      db.exec(`ALTER TABLE loan_documents ${sql}`);
+      docCols.push(name);
+    } catch (_) {}
+  };
+  addDoc("signed_pdf_path", "ADD COLUMN signed_pdf_path TEXT");
+  addDoc("signed_pdf_fetched_at", "ADD COLUMN signed_pdf_fetched_at TEXT");
 }
 
 function mapFlexxFormsRow(row) {
@@ -2195,6 +2206,93 @@ async function remindPendingDocumentSigners(slug, loanId, docRowId) {
   });
 }
 
+async function fetchFlexxFormsPdf(url, { apiKey } = {}) {
+  const headers = { Accept: "application/pdf" };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  const res = await fetch(url, { headers });
+  if (!res.ok) {
+    let message = `FlexxForms download failed (${res.status})`;
+    try {
+      const data = await res.json();
+      message = data?.error || message;
+    } catch (_) {}
+    const err = new Error(message);
+    err.status = res.status;
+    throw err;
+  }
+  return Buffer.from(await res.arrayBuffer());
+}
+
+function signedPdfPathFor(docRowId) {
+  const path = require("path");
+  return path.join(DATA_DIR, "uploads", "loan-documents", `doc-${docRowId}.pdf`);
+}
+
+async function storeSignedPdfFromUrl(db, docRowId, url, { apiKey } = {}) {
+  if (!url) return false;
+  try {
+    const fs = require("fs");
+    const path = require("path");
+    const pdf = await fetchFlexxFormsPdf(url, { apiKey });
+    const filePath = signedPdfPathFor(docRowId);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, pdf);
+    db.prepare(
+      `UPDATE loan_documents
+       SET signed_pdf_path = ?, signed_pdf_fetched_at = datetime('now')
+       WHERE id = ?`
+    ).run(filePath, docRowId);
+    return true;
+  } catch (err) {
+    console.error("[loan-docs] signed PDF fetch failed:", err.message);
+    return false;
+  }
+}
+
+async function getLoanDocumentSignedPdf(slug, loanId, docRowId) {
+  return runWithOrg(slug, async () => {
+    const db = getDb();
+    ensureLoanDocumentSchema(db);
+    const docRow = db
+      .prepare(
+        `SELECT id, kind, guarantor_name, flexxforms_document_id, status,
+                signed_pdf_path
+         FROM loan_documents WHERE id = ? AND loan_id = ?`
+      )
+      .get(Number(docRowId), Number(loanId));
+    if (!docRow) throw new Error("Document not found for this loan");
+    const title =
+      docRow.kind === "guarantor"
+        ? `Guaranty-${docRow.guarantor_name || "Guarantor"}`
+        : "Loan-Agreement";
+    const fileName = `Loan-${loanId}-${title.replace(/[^\w-]/g, "-")}-signed.pdf`;
+
+    const fs = require("fs");
+    if (docRow.signed_pdf_path && fs.existsSync(docRow.signed_pdf_path)) {
+      return { buffer: fs.readFileSync(docRow.signed_pdf_path), fileName, status: docRow.status };
+    }
+    if (!docRow.flexxforms_document_id) {
+      throw new Error("Document has no FlexxForms id");
+    }
+    const ff = getOrganizationFlexxForms(slug);
+    if (!ff?.apiKey) throw new Error("FlexxForms is not connected");
+    const url = `${getApiBase()}/integrations/documents/${encodeURIComponent(
+      docRow.flexxforms_document_id
+    )}/download`;
+    const pdf = await fetchFlexxFormsPdf(url, { apiKey: ff.apiKey });
+    const path = require("path");
+    const filePath = signedPdfPathFor(docRow.id);
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, pdf);
+    db.prepare(
+      `UPDATE loan_documents
+       SET signed_pdf_path = ?, signed_pdf_fetched_at = datetime('now')
+       WHERE id = ?`
+    ).run(filePath, docRow.id);
+    return { buffer: pdf, fileName, status: docRow.status };
+  });
+}
+
 function handleDocumentCompleted(slug, payload) {
   return runWithOrg(slug, async () => {
     const db = getDb();
@@ -2285,6 +2383,13 @@ function handleDocumentCompleted(slug, payload) {
           documentName: data.documentName || data.name || docRow.kind || "Loan Document",
           downloadUrl: data.downloadUrl || data.download_url || null,
         });
+        // Archive the signed copy locally: the webhook downloadUrl token
+        // expires in 24h, so pull it now while it is still valid.
+        await storeSignedPdfFromUrl(
+          db,
+          docRow.id,
+          data.downloadUrl || data.download_url || null
+        );
         return { ok: true, purpose, loanId, loanDocumentId: docRow.id };
       }
     }
@@ -2459,6 +2564,7 @@ module.exports = {
   listLoanDocumentRows,
   resendExecutedDocumentCopies,
   remindPendingDocumentSigners,
+  getLoanDocumentSignedPdf,
   handleWebhook,
   reprocessMembershipApplicationWithFetch,
   listPendingApplications,

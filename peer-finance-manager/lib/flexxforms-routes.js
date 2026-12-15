@@ -503,6 +503,32 @@ function registerFlexxFormsRoutes(app) {
     }
   );
 
+  app.get(
+    "/api/loans/:id/flexxforms-documents/:docRowId/download",
+    requireAuth,
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const slug = requestOrgSlug(req);
+        if (!slug) return res.status(400).json({ error: "Missing organization" });
+        const { getLoanDocumentSignedPdf } = require("./flexxforms-service");
+        const result = await getLoanDocumentSignedPdf(
+          slug,
+          req.params.id,
+          req.params.docRowId
+        );
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader(
+          "Content-Disposition",
+          `attachment; filename="${result.fileName}"`
+        );
+        res.send(result.buffer);
+      } catch (err) {
+        res.status(err.status || 400).json({ error: err.message });
+      }
+    }
+  );
+
   app.post(
     "/api/loans/:id/flexxforms-documents",
     requireAuth,
