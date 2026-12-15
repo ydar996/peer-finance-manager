@@ -101,6 +101,11 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   messages media query uses minmax(0,1fr), .messages-surface and
   .messages-thread-item-name can shrink/wrap. Deploy via git push only.
 
+- **2026-12-15** - **Fix follow-up: thread names truncate, not shattered.**
+  overflow-wrap:anywhere squeezed the counterpart name beside the
+  fixed-width timestamp and broke words mid-character. Name now
+  single-line nowrap + ellipsis like subject/preview.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:
