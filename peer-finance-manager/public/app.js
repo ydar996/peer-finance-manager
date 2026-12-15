@@ -13302,11 +13302,22 @@ function renderLoanAgreementEmbeds(docs) {
         ? `<button type="button" class="btn resend-executed-btn" data-doc-row-id="${doc.id}">Resend Executed Copies</button>`
         : `<button type="button" class="btn remind-signers-btn" data-doc-row-id="${doc.id}">Remind Unsigned Signers</button>`;
     const downloadBtn = `<button type="button" class="btn download-doc-btn" data-doc-row-id="${doc.id}">Download Signed PDF</button>`;
+    const voidBtns =
+      doc.status === "completed"
+        ? (doc.signers || [])
+            .filter((s) => s && s.id)
+            .map(
+              (s) =>
+                `<button type="button" class="btn void-signature-btn" data-doc-row-id="${doc.id}" data-signer-id="${escapeHtml(String(s.id))}" data-signer-name="${escapeHtml(s.label || s.name || "Signer")}">Void ${escapeHtml(s.label || s.name || "Signer")} Signature</button>`
+            )
+            .join(" ")
+        : "";
     blocks.push(
       `<div><p class="subtle">${escapeHtml(title)} · ${escapeHtml((doc.status || "pending").replaceAll("_", " "))}</p>
        ${signerLinks ? `<div class="loan-signer-links">${signerLinks}</div>` : ""}
        ${actionBtn}
        ${downloadBtn}
+       ${voidBtns}
        ${frame ? `<iframe class="loan-agreement-frame" title="${escapeHtml(title)}" src="${escapeHtml(frame)}"></iframe>` : ""}</div>`
     );
   }
@@ -13336,6 +13347,44 @@ function renderLoanAgreementEmbeds(docs) {
   embeds.querySelectorAll(".download-doc-btn").forEach((btn) => {
     btn.addEventListener("click", () => downloadLoanDocument(btn));
   });
+  embeds.querySelectorAll(".void-signature-btn").forEach((btn) => {
+    btn.addEventListener("click", () => voidDocumentSignature(btn));
+  });
+}
+
+async function voidDocumentSignature(btn) {
+  const status = $("#loanAgreementsStatus");
+  const docRowId = btn?.dataset.docRowId;
+  const signerId = btn?.dataset.signerId;
+  const signerName = btn?.dataset.signerName || "this signer";
+  if (!activeLoanAgreementsId || !docRowId || !signerId) return;
+  if (
+    !window.confirm(
+      `Void ${signerName}'s recorded signature? The document drops back to partially signed and the signer gets a fresh signing link to sign again.`
+    )
+  )
+    return;
+  if (status) status.textContent = "";
+  try {
+    const res = await fetch(
+      `/api/loans/${encodeURIComponent(activeLoanAgreementsId)}/flexxforms-documents/${encodeURIComponent(docRowId)}/clear-signature`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ signerId }),
+      }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to void signature");
+    setFormStatus(
+      status,
+      "Signature voided. Use Remind Unsigned Signers to send a fresh link.",
+      true
+    );
+    if (activeLoanAgreementsId) await openLoanAgreementsPanel(activeLoanAgreementsId);
+  } catch (err) {
+    setFormStatus(status, err.message, false);
+  }
 }
 
 async function resendExecutedCopies(docRowId) {
