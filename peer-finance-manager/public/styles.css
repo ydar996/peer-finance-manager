@@ -2477,11 +2477,12 @@ tr.loan-row:hover { background: #f8fafc; }
   align-items: start;
 }
 .member-messages-layout {
-  grid-template-columns: minmax(0, 720px);
+  grid-template-columns: minmax(0, min(720px, 100%));
   justify-content: start;
 }
 
 .messages-surface {
+  min-width: 0;
   border: 1px solid #e2e8f0;
   border-radius: 18px;
   padding: 1.25rem 1.35rem 1.35rem;
@@ -2909,6 +2910,8 @@ tr.loan-row:hover { background: #f8fafc; }
   align-items: baseline;
 }
 .messages-thread-item-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: #0f172a;
   font-size: 0.95rem;
@@ -3087,7 +3090,7 @@ tr.loan-row:hover { background: #f8fafc; }
 
 @media (max-width: 900px) {
   .messages-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .messages-thread-messages {
     max-height: none;

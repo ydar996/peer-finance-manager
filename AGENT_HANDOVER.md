@@ -93,6 +93,14 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   list failed to render (admins skip that branch, so it only affected
   the member portal). Now reads currentUser.organizationName.
 
+- **2026-12-15** - **Fix: member Messages overflowed the viewport on mobile.**
+  .member-messages-layout used a fixed minmax(0,720px) grid track -
+  wider than any phone - and .messages-surface lacked min-width:0, so
+  long org names/subjects sized the track past the container and the
+  whole page scrolled sideways. Track now min(720px,100%), the <=900px
+  messages media query uses minmax(0,1fr), .messages-surface and
+  .messages-thread-item-name can shrink/wrap. Deploy via git push only.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:
