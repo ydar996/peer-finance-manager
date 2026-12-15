@@ -503,6 +503,35 @@ function registerFlexxFormsRoutes(app) {
     }
   );
 
+  app.post(
+    "/api/loans/:id/flexxforms-documents/:docRowId/clear-signature",
+    requireAuth,
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const slug = requestOrgSlug(req);
+        if (!slug) return res.status(400).json({ error: "Missing organization" });
+        const targetRef =
+          req.body?.targetId || req.body?.signatureTargetId || req.body?.signerId;
+        if (!targetRef) {
+          return res
+            .status(400)
+            .json({ error: "targetId or signerId is required" });
+        }
+        const { clearLoanDocumentSignature } = require("./flexxforms-service");
+        const result = await clearLoanDocumentSignature(
+          slug,
+          req.params.id,
+          req.params.docRowId,
+          targetRef
+        );
+        res.json({ success: true, ...result });
+      } catch (err) {
+        res.status(err.status || 400).json({ error: err.message });
+      }
+    }
+  );
+
   app.get(
     "/api/loans/:id/flexxforms-documents/:docRowId/download",
     requireAuth,
