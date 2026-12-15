@@ -1890,7 +1890,7 @@ function resolveExecutedCopyRecipients(db, loanId, signers) {
 
 function deliverExecutedDocumentCopies(
   db,
-  { loanId, docRowId, kind, signersJson, documentName, downloadUrl }
+  { loanId, docRowId, kind, signersJson, documentName, downloadUrl, documentId, apiKey, occurredAt }
 ) {
   try {
     let signers = [];
@@ -1907,16 +1907,39 @@ function deliverExecutedDocumentCopies(
 
     const { notifyExecutedDocumentSigner } = require("./loan-application-notify");
     const deliveries = recipients.map(({ memberId, signer }) =>
-      Promise.resolve(
-        notifyExecutedDocumentSigner({
+      (async () => {
+        // Block-built documents arrive with no downloadUrl (the flattened-PDF
+        // token only exists for uploaded source PDFs). Fall back to a fresh
+        // signing-token link so recipients can still open the executed copy.
+        let link = downloadUrl || null;
+        if (!link && documentId && apiKey) {
+          try {
+            const tokenData = await flexxformsFetch(
+              `/integrations/documents/${encodeURIComponent(documentId)}/signing-token`,
+              {
+                method: "POST",
+                apiKey,
+                body: {
+                  signerId: signer?.id || undefined,
+                  signerEmail: signer?.email || undefined,
+                  ttlSeconds: 604800,
+                },
+              }
+            );
+            link = tokenData?.signingUrl || null;
+          } catch (_) {
+            /* fall through with no link */
+          }
+        }
+        return notifyExecutedDocumentSigner({
           memberId,
           signerName: signer?.notifyName || signer?.name || null,
           borrowerName,
           documentName: documentName || `${kind} document`,
-          downloadUrl,
-          dedupeKey: `loan-doc-executed:${docRowId}:${memberId}`,
-        })
-      ).catch(() => null)
+          downloadUrl: link,
+          dedupeKey: `loan-doc-executed:${docRowId}:${memberId}:${occurredAt || "initial"}`,
+        });
+      })().catch(() => null)
     );
     Promise.all(deliveries).catch(() => {});
   } catch (_) {
@@ -2206,6 +2229,53 @@ async function remindPendingDocumentSigners(slug, loanId, docRowId) {
   });
 }
 
+/**
+ * Remove a recorded signature (e.g. a blank/empty capture) so the signer can
+ * sign again. Accepts a signature target id or a signer id; FlexxForms fires
+ * document.updated which also corrects the local row via the webhook.
+ */
+async function clearLoanDocumentSignature(slug, loanId, docRowId, targetRef) {
+  return runWithOrg(slug, async () => {
+    const db = getDb();
+    ensureLoanDocumentSchema(db);
+    const docRow = db
+      .prepare(
+        `SELECT id, kind, status, signers_json, flexxforms_document_id
+         FROM loan_documents WHERE id = ? AND loan_id = ?`
+      )
+      .get(Number(docRowId), Number(loanId));
+    if (!docRow) throw new Error("Document not found for this loan");
+    if (!docRow.flexxforms_document_id) throw new Error("Document is not linked to FlexxForms");
+    const ff = getOrganizationFlexxForms(slug);
+    if (!ff?.apiKey) throw new Error("FlexxForms is not connected");
+    if (!targetRef) throw new Error("targetId or signerId is required");
+
+    const cleared = await flexxformsFetch(
+      `/integrations/documents/${encodeURIComponent(docRow.flexxforms_document_id)}/signatures/${encodeURIComponent(String(targetRef))}`,
+      { method: "DELETE", apiKey: ff.apiKey }
+    );
+    const liveStatus =
+      cleared?.signingStatus === "completed"
+        ? "completed"
+        : cleared?.signingStatus === "partially_signed"
+          ? "partially_signed"
+          : "pending";
+    db.prepare(
+      `UPDATE loan_documents
+       SET status = ?, completed_at = CASE WHEN ? = 'completed' THEN completed_at ELSE NULL END
+       WHERE id = ?`
+    ).run(liveStatus, liveStatus, docRow.id);
+    syncLoanDocumentLegacyColumns(db, Number(loanId));
+
+    return {
+      docRowId: docRow.id,
+      loanId: Number(loanId),
+      status: liveStatus,
+      clearedSignerId: cleared?.clearedSignerId || null,
+    };
+  });
+}
+
 async function fetchFlexxFormsPdf(url, { apiKey } = {}) {
   const headers = { Accept: "application/pdf" };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
@@ -2425,6 +2495,9 @@ function handleDocumentCompleted(slug, payload) {
           signersJson: docRow.signers_json,
           documentName: data.documentName || data.name || docRow.kind || "Loan Document",
           downloadUrl: data.downloadUrl || data.download_url || null,
+          documentId: String(documentId || ""),
+          apiKey: ff?.apiKey,
+          occurredAt: data.occurredAt || data.signedAt || null,
         });
         // Archive the signed copy locally: the webhook downloadUrl token
         // expires in 24h, so pull it now while it is still valid.
@@ -2607,6 +2680,7 @@ module.exports = {
   listLoanDocumentRows,
   resendExecutedDocumentCopies,
   remindPendingDocumentSigners,
+  clearLoanDocumentSignature,
   getLoanDocumentSignedPdf,
   handleWebhook,
   reprocessMembershipApplicationWithFetch,

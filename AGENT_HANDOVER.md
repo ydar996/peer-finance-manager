@@ -224,6 +224,25 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-15** - **Loan docs: executed-copy link fallback + clear-signature
+  endpoint.** The `document.completed` webhook for block-built documents
+  carried no downloadUrl (FlexxForms only mints a flattened-PDF token for
+  uploaded source PDFs), so executed-copy notices went out with no document
+  link. deliverExecutedDocumentCopies now mints a per-signer 7-day signing
+  token as the link when downloadUrl is absent, same fallback the resend
+  path uses. The dedupe key gains the webhook occurredAt so a genuine
+  re-completion (signature cleared and re-signed) re-delivers copies while
+  webhook retries still dedupe. New admin endpoint POST
+  /api/loans/:id/flexxforms-documents/:docRowId/clear-signature { targetId
+  or signerId } calls the new FlexxForms DELETE
+  /integrations/documents/:id/signatures/:targetId to remove a bad
+  signature entry (e.g. the blank pad capture stored on loan 2's guarantor
+  slot), corrects the loan_documents status, and reopens the slot for
+  re-signing. Companion FlexxForms changes (same deploy): blank-signature
+  rejection on both sign paths (SIGNATURE_BLANK), pad commits now verify
+  ink before onChange, and dirtyRef is only set after a successful image
+  restore.
+
 - **2026-12-13** - **Fix: member portal could not write (403 on every
   POST).** blockWritesUnlessAdmin is mounted globally on /api and
   canWrite() is admin-only, so all member self-service writes failed
