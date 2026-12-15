@@ -2228,12 +2228,48 @@ function signedPdfPathFor(docRowId) {
   return path.join(DATA_DIR, "uploads", "loan-documents", `doc-${docRowId}.pdf`);
 }
 
-async function storeSignedPdfFromUrl(db, docRowId, url, { apiKey } = {}) {
-  if (!url) return false;
+/** Block-built docs have no source PDF to flatten server-side; print the
+ *  signing view headlessly instead (same DOM signers see, signatures baked). */
+async function renderSignViewPdf(documentId, apiKey) {
+  const probe = await flexxformsFetch(
+    `/integrations/documents/${encodeURIComponent(documentId)}/signing-token`,
+    { method: "POST", apiKey, body: { ttlSeconds: 600 } }
+  );
+  const signUrl = probe?.signingUrl;
+  if (!signUrl) throw new Error("Could not mint a signing token");
+  const { launchBrowser } = require("./puppeteer-launch");
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1000, height: 1400 });
+    await page.goto(`${signUrl}&embed=1`, {
+      waitUntil: "networkidle2",
+      timeout: 60000,
+    });
+    await page.waitForSelector(".document-preview-root", { timeout: 45000 });
+    await page.emulateMediaType("print");
+    return await page.pdf({ format: "Letter", printBackground: true });
+  } finally {
+    await browser.close();
+  }
+}
+
+async function storeSignedPdfForDoc(db, docRowId, { url, documentId, apiKey } = {}) {
   try {
     const fs = require("fs");
     const path = require("path");
-    const pdf = await fetchFlexxFormsPdf(url, { apiKey });
+    let pdf = null;
+    if (url) {
+      try {
+        pdf = await fetchFlexxFormsPdf(url);
+      } catch (_) {
+        /* fall through to headless render */
+      }
+    }
+    if (!pdf && documentId && apiKey) {
+      pdf = await renderSignViewPdf(documentId, apiKey);
+    }
+    if (!pdf) return false;
     const filePath = signedPdfPathFor(docRowId);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     fs.writeFileSync(filePath, pdf);
@@ -2244,7 +2280,7 @@ async function storeSignedPdfFromUrl(db, docRowId, url, { apiKey } = {}) {
     ).run(filePath, docRowId);
     return true;
   } catch (err) {
-    console.error("[loan-docs] signed PDF fetch failed:", err.message);
+    console.error("[loan-docs] signed PDF archive failed:", err.message);
     return false;
   }
 }
@@ -2279,7 +2315,14 @@ async function getLoanDocumentSignedPdf(slug, loanId, docRowId) {
     const url = `${getApiBase()}/integrations/documents/${encodeURIComponent(
       docRow.flexxforms_document_id
     )}/download`;
-    const pdf = await fetchFlexxFormsPdf(url, { apiKey: ff.apiKey });
+    let pdf;
+    try {
+      pdf = await fetchFlexxFormsPdf(url, { apiKey: ff.apiKey });
+    } catch (err) {
+      // Block-built documents carry no source PDF for the flatten route;
+      // render the signing view headlessly instead.
+      pdf = await renderSignViewPdf(docRow.flexxforms_document_id, ff.apiKey);
+    }
     const path = require("path");
     const filePath = signedPdfPathFor(docRow.id);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -2344,7 +2387,7 @@ function handleDocumentCompleted(slug, payload) {
     if (documentId) {
       const docRow = db
         .prepare(
-          `SELECT id, kind, guarantor_name, signers_json
+          `SELECT id, kind, guarantor_name, signers_json, flexxforms_document_id
            FROM loan_documents
            WHERE loan_id = ? AND flexxforms_document_id = ? LIMIT 1`
         )
@@ -2385,11 +2428,11 @@ function handleDocumentCompleted(slug, payload) {
         });
         // Archive the signed copy locally: the webhook downloadUrl token
         // expires in 24h, so pull it now while it is still valid.
-        await storeSignedPdfFromUrl(
-          db,
-          docRow.id,
-          data.downloadUrl || data.download_url || null
-        );
+        await storeSignedPdfForDoc(db, docRow.id, {
+          url: data.downloadUrl || data.download_url || null,
+          documentId: docRow.flexxforms_document_id || String(documentId || ""),
+          apiKey: ff?.apiKey,
+        });
         return { ok: true, purpose, loanId, loanDocumentId: docRow.id };
       }
     }

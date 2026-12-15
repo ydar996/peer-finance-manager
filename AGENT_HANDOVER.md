@@ -81,6 +81,11 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   data/uploads/loan-documents/, so future docs keep a permanent copy.
   UI: Download Signed PDF button on each doc in Loan Agreements.
   Requires the FlexxForms deploy for docs completed before this change.
+  NOTE: the loan docs are block-built (no uploaded source PDF), so the
+  flatten route returns 'No source PDF attached'; the endpoint falls
+  back to headless puppeteer rendering of the signing view
+  (renderSignViewPdf), which is the same DOM signers see with
+  signatures baked in. Same fallback runs in the webhook archive path.
 
 - **2026-12-15** - **Fix: member inbox ReferenceError.** threadCounterpartLabel
   read a bare organizationName variable that only exists as a function
