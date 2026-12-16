@@ -380,6 +380,14 @@ input[type="radio"] {
   height: 18px;
 }
 
+.entry-form input[type="checkbox"],
+.entry-form input[type="radio"] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .members-former-toggle input[type="checkbox"],
 .toggle-row input[type="checkbox"]:not([name="loanPaymentPolicyMode"]) {
   appearance: none;
