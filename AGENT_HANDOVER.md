@@ -224,6 +224,17 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-15** - **Entry-form checkboxes rendered 46px tall (signatory
+  list misalignment).** theme.css styles `.entry-form input` with
+  min-height 46px, padding 10px 14px, and a border for text fields; the
+  selector also hit checkbox and radio inputs, inflating each to a 46px
+  box whose glyph dropped below the label text (visible in the FlexxForms
+  "Other Authorized Signatories" list as a checkbox stacked above each
+  name). Added a reset in theme.css: `.entry-form
+  input[type="checkbox"]/radio` now get min-height 0, padding 0, border 0,
+  background none. Toggle pills keep their higher-specificity rules.
+  Fixes all checkboxes inside entry forms app-wide. Deploys via Render on
+  merge.
 - **2026-12-15** - **Loan docs: executed-copy link fallback + clear-signature
   endpoint.** The `document.completed` webhook for block-built documents
   carried no downloadUrl (FlexxForms only mints a flattened-PDF token for
