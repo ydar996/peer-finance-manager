@@ -117,6 +117,16 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   server.js adds a /api middleware setting Cache-Control: no-store.
   Static assets unchanged. Deploy via git push only.
 
+- **2026-12-15** - **Member profile: hide released pledges.** The "Loan
+  Pledges on This Balance" table on the Contributions Account now only
+  lists pledges still encumbering money (pl.encumbered > 0). A
+  borrower's own pledge disappears once the loan pays off; a
+  guarantor's pledge disappears the moment their obligation releases
+  (which happens before payoff when the borrower's pledge alone covers
+  the remaining balance). Released history remains on the Encumbrance
+  page. app.js filters guarantee_pledges before render; API payload
+  unchanged. Deploy via git push only.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:

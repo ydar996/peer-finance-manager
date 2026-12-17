@@ -3663,7 +3663,9 @@ function depositActivityPanelHtml(p, memberId) {
       .map((m) => `<option value="${m.year}-${m.month}">${escapeHtml(m.label)}</option>`)
       .join("");
   const encumbered = Number(p.encumbered_deposit_balance || 0);
-  const pledges = p.guarantee_pledges || [];
+  const pledges = (p.guarantee_pledges || []).filter(
+    (pl) => Number(pl.encumbered || 0) > 0.005
+  );
   return `
     <h4 class="section-title">Contributions Account Activity</h4>
     <p class="subtle">Balance ${fmt.format(p.deposit_account_balance || 0)}${
