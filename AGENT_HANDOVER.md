@@ -127,6 +127,16 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   page. app.js filters guarantee_pledges before render; API payload
   unchanged. Deploy via git push only.
 
+- **2026-12-15** - **Fix: member account controls cramped against table.**
+  The deposit/loan activity panel had no spacing between the "Balance /
+  transactions on record" text, the statement-month select, the Download
+  Statement button, and the transactions table (p.subtle and .field-row
+  both margin:0; .btn.small margin-left:auto parked the wrapped button
+  flush over the CATEGORY column header). Hidden until now because the
+  pledges table sat between them. styles.css adds
+  .account-detail-wrap .field-row { margin: 10px 0 14px }. Verified via
+  headless render. Deploy via git push only.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:

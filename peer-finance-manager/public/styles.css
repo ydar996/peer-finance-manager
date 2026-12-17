@@ -1477,6 +1477,9 @@ body.loans-disabled .loans-col { display: none !important; }
   padding-top: 4px;
   border-top: 1px solid #e2e8f0;
 }
+.account-detail-wrap .field-row {
+  margin: 10px 0 14px;
+}
 .account-panel-section {
   margin-top: 24px;
   padding-top: 20px;
