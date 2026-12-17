@@ -662,7 +662,7 @@ function hideAllScreens() {
   $("#publicShell")?.classList.add("hidden");
 }
 
-function showLoginForPortal(portal = getPortalFromPath(), message = "") {
+function showLoginForPortal(portal = getPortalFromPath(), message = "", { probing = false } = {}) {
   if (portal === "set-password") {
     hideAllScreens();
     $("#setPasswordScreen")?.classList.remove("hidden");
@@ -696,7 +696,9 @@ function showLoginForPortal(portal = getPortalFromPath(), message = "") {
         : portal === "staff"
           ? "loginScreenStaff"
           : "loginScreenMember";
-  $(`#${screenId}`)?.classList.remove("hidden");
+  const screen = $(`#${screenId}`);
+  screen?.classList.remove("hidden");
+  screen?.classList.toggle("login-probing", probing);
   const status = document.querySelector(`[data-login-status="${portal}"]`);
   if (status && message) setFormStatus(status, message, false);
   else if (status) status.textContent = "";
@@ -14587,7 +14589,7 @@ fillOrgSlugInputs();
 function bootApplication() {
   const portal = getPortalFromPath();
   if (!sessionToken && portal !== "register" && !isPublicPagePath()) {
-    showLoginForPortal(portal);
+    showLoginForPortal(portal, "", { probing: true });
   }
   try {
     initRecordSectionCollapseButtons();

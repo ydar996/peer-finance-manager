@@ -137,6 +137,16 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   .account-detail-wrap .field-row { margin: 10px 0 14px }. Verified via
   headless render. Deploy via git push only.
 
+- **2026-12-15** - **Fix: login form no longer flashes on hard refresh.**
+  bootApplication rendered the full login card synchronously before the
+  /api/auth/me cookie probe resolved, so logged-in users saw Sign In
+  fields for a beat on every refresh. showLoginForPortal now accepts
+  { probing: true } which adds .login-probing to the screen; CSS hides
+  .login-form and .login-foot (visibility, so no layout shift) leaving
+  the branded card + "Checking Your Session..." status. Every real
+  login/error path calls it with probing:false which removes the class.
+  Deploy via git push only.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:
