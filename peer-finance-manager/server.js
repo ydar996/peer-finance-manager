@@ -237,6 +237,13 @@ const apiFloodLimit = rateLimit("api-flood", {
 });
 app.use("/api", apiFloodLimit);
 
+// API responses are live ledger data: never let browsers or the Netlify Edge
+// cache serve a stale snapshot. Static assets keep their own cache policy.
+app.use("/api", (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
 app.post(
   "/api/billing/stripe-webhook",
   express.raw({ type: "application/json" }),

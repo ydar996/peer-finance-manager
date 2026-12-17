@@ -106,6 +106,17 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   fixed-width timestamp and broke words mid-character. Name now
   single-line nowrap + ellipsis like subject/preview.
 
+- **2026-12-15** - **Fix: /api responses now send Cache-Control: no-store.**
+  Root cause of the Encumbrance-vs-Loans discrepancy (Oluwabiyi Loan 2
+  showing Outstanding $0.00 on Encumbrance but $878.35 on Loans): /api
+  GETs carried no cache header, so the browser/Netlify Edge served a
+  stale loans list captured before repayment 17 (~$443.55) posted. The
+  live ledger genuinely has the loan paid (collected $7,540.35 >=
+  principal $7,500) - the encumbrance page was correct. Verified via
+  cache-busted /api/loans?v= vs /api/admin/collateral-pledges/options.
+  server.js adds a /api middleware setting Cache-Control: no-store.
+  Static assets unchanged. Deploy via git push only.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:
