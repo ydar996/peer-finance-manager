@@ -168,6 +168,19 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   Net Available as free cash). Running balances recomputed and
   verified. Deploy via git push only.
 
+- **2026-12-21** - **Platform login 500 fixed.** POST
+  /api/platform/auth/login returned Express's HTML "Internal Server
+  Error" page on every failed login (frontend showed "Unexpected token
+  '<'"). Root cause in lib/platform-routes.js (since a1745e2): the
+  email/password destructure lived INSIDE try, so the catch block's
+  recordSecurityEvent actorLabel referenced out-of-scope `email` ->
+  ReferenceError escaped as 500 instead of the intended 401 JSON. Fix:
+  destructure before try (same pattern as lib/auth-routes.js). Verified
+  on a local instance: bad creds now return {"error":"Invalid email or
+  password"} HTTP 401. Successful logins were never affected (no catch
+  path); the 500 only masked wrong credentials. Deploy via git push
+  only.
+
 - **2026-12-21** - **Demo guide rewritten in plain layman English,
   complete.** peerfinancemanager.com/demo-canary/ (index.html) is now
   the full walkthrough phrased for a first-time user: every click,
