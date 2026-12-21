@@ -48,8 +48,8 @@ function requirePlatformAuth(req, res, next) {
 
 function registerPlatformRoutes(app) {
   app.post("/api/platform/auth/login", (req, res) => {
+    const { email, password } = req.body || {};
     try {
-      const { email, password } = req.body || {};
       const result = platformLogin(email, password);
       recordSecurityEvent({
         eventType: "platform.login",
