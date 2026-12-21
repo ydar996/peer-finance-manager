@@ -5,7 +5,11 @@ const {
   platformLogout,
   platformChangePassword,
   getPlatformSession,
+  createPlatformPasswordResetToken,
+  resetPlatformPasswordWithToken,
 } = require("./platform-auth-service");
+const { sendEmail } = require("./email-service");
+const { publicSiteOrigin } = require("./portal-urls");
 const { listOrganizations } = require("./organization-service");
 const { runWithOrg } = require("./org-context");
 const { getDb } = require("../db/database");
@@ -68,6 +72,79 @@ function registerPlatformRoutes(app) {
         detail: String(err.message || "").slice(0, 120),
       });
       res.status(401).json({ error: err.message });
+    }
+  });
+
+  // Password reset request. Always answers 200 with a generic message so the
+  // endpoint cannot be used to probe which emails have platform access; the
+  // email only goes out when the address belongs to an active platform user.
+  app.post("/api/platform/auth/forgot-password", async (req, res) => {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const generic = { success: true, message: "If that email is registered, a reset link is on its way." };
+    let created = null;
+    try {
+      created = createPlatformPasswordResetToken(email);
+    } catch (err) {
+      recordSecurityEvent({
+        eventType: "platform.password_reset_error",
+        severity: "warning",
+        actorLabel: email || null,
+        ip: clientIp(req),
+        detail: `token create failed: ${String(err.message || "").slice(0, 120)}`,
+      });
+      return res.json(generic);
+    }
+    recordSecurityEvent({
+      eventType: created ? "platform.password_reset_requested" : "platform.password_reset_unknown_email",
+      actorLabel: email || null,
+      ip: clientIp(req),
+    });
+    if (!created) return res.json(generic);
+    const link = `${publicSiteOrigin()}/set-password?token=${encodeURIComponent(created.token)}&scope=platform`;
+    try {
+      await sendEmail({
+        to: email,
+        subject: "Reset Your Platform Administrator Password",
+        text:
+          `We received a request to reset the password for the Peer Finance Manager platform administrator account ${email}.\n\n` +
+          `Open this one-time link to choose a new password (it expires in ${created.ttlHours} hour):\n\n${link}\n\n` +
+          `If you did not request this, ignore this email. Your password has not changed.`,
+        html:
+          `<p>We received a request to reset the password for the Peer Finance Manager platform administrator account <strong>${email}</strong>.</p>` +
+          `<p><a href="${link}">Choose a new password</a> (this one-time link expires in ${created.ttlHours} hour).</p>` +
+          `<p>If you did not request this, ignore this email. Your password has not changed.</p>`,
+      });
+    } catch (err) {
+      recordSecurityEvent({
+        eventType: "platform.password_reset_email_failed",
+        severity: "warning",
+        actorLabel: email || null,
+        ip: clientIp(req),
+        detail: String(err.message || "").slice(0, 160),
+      });
+    }
+    res.json(generic);
+  });
+
+  app.post("/api/platform/auth/reset-password", (req, res) => {
+    const { token, password } = req.body || {};
+    try {
+      const user = resetPlatformPasswordWithToken(token, password);
+      recordSecurityEvent({
+        eventType: "platform.password_reset",
+        actorUserId: user?.id || null,
+        actorLabel: user?.email || null,
+        ip: clientIp(req),
+      });
+      res.json({ success: true });
+    } catch (err) {
+      recordSecurityEvent({
+        eventType: "platform.password_reset_failed",
+        severity: "warning",
+        ip: clientIp(req),
+        detail: String(err.message || "").slice(0, 120),
+      });
+      res.status(400).json({ error: err.message });
     }
   });
 

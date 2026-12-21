@@ -70,6 +70,16 @@ function ensurePlatformAuthTables(db) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_platform_sessions_user ON platform_sessions(platform_user_id);
+
+    CREATE TABLE IF NOT EXISTS platform_password_resets (
+      token_hash TEXT PRIMARY KEY,
+      platform_user_id INTEGER NOT NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (platform_user_id) REFERENCES platform_users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_platform_password_resets_user ON platform_password_resets(platform_user_id);
   `);
   try {
     db.exec(`ALTER TABLE platform_sessions ADD COLUMN last_seen_at TEXT`);
@@ -247,11 +257,70 @@ function platformChangePassword(userId, currentPassword, newPassword) {
   return mapPlatformUser(row);
 }
 
+const PLATFORM_RESET_TTL_HOURS = 1;
+
+function hashResetToken(token) {
+  return crypto.createHash("sha256").update(String(token || "")).digest("hex");
+}
+
+// Issues a one-time reset token for a platform admin. Returns { token, user }
+// when the email belongs to an active platform user, otherwise null (callers
+// must still respond generically so the endpoint never leaks which emails
+// have platform access).
+function createPlatformPasswordResetToken(email, { ttlHours = PLATFORM_RESET_TTL_HOURS } = {}) {
+  const db = getRegistryDb();
+  ensurePlatformAuthTables(db);
+  const user = db
+    .prepare(`SELECT id, email, display_name, role, active FROM platform_users WHERE lower(email) = lower(?) AND active = 1`)
+    .get(normalizeEmail(email));
+  if (!user) return null;
+  const token = crypto.randomBytes(32).toString("hex");
+  db.prepare(
+    `DELETE FROM platform_password_resets WHERE platform_user_id = ? OR expires_at < datetime('now')`
+  ).run(user.id);
+  db.prepare(
+    `INSERT INTO platform_password_resets (token_hash, platform_user_id, expires_at)
+     VALUES (?, ?, datetime('now', '+' || CAST(? AS INTEGER) || ' hours'))`
+  ).run(hashResetToken(token), user.id, Math.max(1, Math.floor(ttlHours)));
+  return { token, user: mapPlatformUser(user), ttlHours };
+}
+
+// Consumes a reset token: validates it, rotates the admin's password hash,
+// deletes every outstanding reset token for the account, and kills all live
+// platform sessions so the old password cannot remain usable anywhere.
+function resetPlatformPasswordWithToken(token, newPassword) {
+  const db = getRegistryDb();
+  ensurePlatformAuthTables(db);
+  const row = db
+    .prepare(
+      `SELECT platform_user_id FROM platform_password_resets
+       WHERE token_hash = ? AND expires_at >= datetime('now')`
+    )
+    .get(hashResetToken(token));
+  if (!row) {
+    throw new Error("This reset link is invalid or has expired. Request a new one.");
+  }
+  if (!newPassword || String(newPassword).length < 8) {
+    throw new Error("New password must be at least 8 characters");
+  }
+  db.prepare(`UPDATE platform_users SET password_hash = ? WHERE id = ?`).run(
+    hashPassword(newPassword),
+    row.platform_user_id
+  );
+  db.prepare(`DELETE FROM platform_password_resets WHERE platform_user_id = ?`).run(row.platform_user_id);
+  db.prepare(`DELETE FROM platform_sessions WHERE platform_user_id = ?`).run(row.platform_user_id);
+  return mapPlatformUser(
+    db.prepare(`SELECT id, email, display_name, role, active FROM platform_users WHERE id = ?`).get(row.platform_user_id)
+  );
+}
+
 module.exports = {
   ensurePlatformAdminUser,
   platformLogin,
   platformLogout,
   platformChangePassword,
   getPlatformSession,
+  createPlatformPasswordResetToken,
+  resetPlatformPasswordWithToken,
   DEFAULT_PLATFORM_ADMIN_EMAIL,
 };
