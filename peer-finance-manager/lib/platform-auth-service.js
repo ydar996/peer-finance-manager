@@ -263,16 +263,20 @@ function hashResetToken(token) {
   return crypto.createHash("sha256").update(String(token || "")).digest("hex");
 }
 
-// Issues a one-time reset token for a platform admin. Returns { token, user }
-// when the email belongs to an active platform user, otherwise null (callers
-// must still respond generically so the endpoint never leaks which emails
-// have platform access).
+// Issues a one-time reset token for the designated platform admin only.
+// Anything else - another platform user's email, or any arbitrary address -
+// returns null (callers must still respond generically so the endpoint
+// never leaks which emails have platform access).
 function createPlatformPasswordResetToken(email, { ttlHours = PLATFORM_RESET_TTL_HOURS } = {}) {
   const db = getRegistryDb();
   ensurePlatformAuthTables(db);
+  const normalized = normalizeEmail(email);
+  if (!normalized || normalized !== normalizeEmail(DEFAULT_PLATFORM_ADMIN_EMAIL)) {
+    return null;
+  }
   const user = db
     .prepare(`SELECT id, email, display_name, role, active FROM platform_users WHERE lower(email) = lower(?) AND active = 1`)
-    .get(normalizeEmail(email));
+    .get(normalized);
   if (!user) return null;
   const token = crypto.randomBytes(32).toString("hex");
   db.prepare(
