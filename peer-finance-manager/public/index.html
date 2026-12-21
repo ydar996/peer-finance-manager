@@ -238,7 +238,13 @@
           </label>
           <button type="submit" class="btn primary">Sign In</button>
         </form>
-        <p class="login-foot subtle"><a href="/admin">Cooperative Administrator Sign In</a></p>
+        <form id="forgotPasswordFormPlatform" class="entry-form hidden" method="post" action="#">
+          <label>Email
+            <input type="email" name="identifier" required autocomplete="username" />
+          </label>
+          <button type="submit" class="btn primary">Send Reset Link</button>
+        </form>
+        <p class="login-foot subtle"><a href="#" id="platformForgotLink">Forgot Password?</a> <a href="#" id="platformForgotBackLink" class="hidden">Back to Sign In</a> · <a href="/admin">Cooperative Administrator Sign In</a></p>
         <p class="login-status status" data-login-status="platform"></p>
       </div>
       </div>

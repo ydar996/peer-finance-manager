@@ -667,6 +667,15 @@ function showLoginForPortal(portal = getPortalFromPath(), message = "", { probin
     hideAllScreens();
     $("#setPasswordScreen")?.classList.remove("hidden");
     const params = new URLSearchParams(window.location.search);
+    if (params.get("scope") === "platform") {
+      const card = $("#setPasswordScreen .login-card");
+      if (card) {
+        const sub = card.querySelector(".subtle");
+        if (sub) sub.textContent = "This Link Works Once and Expires in 1 Hour.";
+      }
+      const brandSub = $("#setPasswordScreen .login-brand-sub");
+      if (brandSub) brandSub.textContent = "One-Time Link: Choose the Password for Your Platform Administrator Account";
+    }
     if (!params.get("token")) {
       const status = $("#setPasswordStatus");
       if (status) {
@@ -699,6 +708,7 @@ function showLoginForPortal(portal = getPortalFromPath(), message = "", { probin
   const screen = $(`#${screenId}`);
   screen?.classList.remove("hidden");
   screen?.classList.toggle("login-probing", probing);
+  if (portal === "platform") setPlatformForgotMode(false);
   const status = document.querySelector(`[data-login-status="${portal}"]`);
   if (status && message) setFormStatus(status, message, false);
   else if (status) status.textContent = "";
@@ -10018,6 +10028,58 @@ document.querySelectorAll(".login-form").forEach((form) => {
   form.addEventListener("submit", handleLoginSubmit);
 });
 
+function setPlatformForgotMode(on) {
+  const loginForm = $("#loginFormPlatform");
+  const forgotForm = $("#forgotPasswordFormPlatform");
+  if (!loginForm || !forgotForm) return;
+  if (on) {
+    const typed = loginForm.querySelector("input[name='identifier']")?.value || "";
+    const emailField = forgotForm.querySelector("input[name='identifier']");
+    if (emailField && !emailField.value) emailField.value = typed;
+  }
+  loginForm.classList.toggle("hidden", on);
+  forgotForm.classList.toggle("hidden", !on);
+  $("#platformForgotLink")?.classList.toggle("hidden", on);
+  $("#platformForgotBackLink")?.classList.toggle("hidden", !on);
+}
+
+$("#platformForgotLink")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  setPlatformForgotMode(true);
+});
+
+$("#platformForgotBackLink")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  setPlatformForgotMode(false);
+});
+
+$("#forgotPasswordFormPlatform")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const status = document.querySelector(`[data-login-status="platform"]`);
+  const { identifier } = Object.fromEntries(new FormData(e.target).entries());
+  if (status) {
+    status.textContent = "Sending…";
+    status.className = "status";
+  }
+  try {
+    const res = await nativeFetch("/api/platform/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: identifier }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Could not send reset email");
+    setFormStatus(
+      status,
+      "If that email is registered, a reset link is on its way. It expires in 1 hour.",
+      true
+    );
+    e.target.reset();
+  } catch (err) {
+    setFormStatus(status, err.message, false);
+  }
+});
+
 document.querySelectorAll(".org-slug-input").forEach((input) => {
   input.addEventListener("change", () => refreshOrganizationPreview(input.value));
   input.addEventListener("blur", () => refreshOrganizationPreview(input.value));
@@ -10286,19 +10348,29 @@ $("#setPasswordForm")?.addEventListener("submit", async (e) => {
   const params = new URLSearchParams(window.location.search);
   const token = params.get("token") || "";
   const org = params.get("org") || "";
+  const isPlatform = params.get("scope") === "platform";
   setFormStatus(status, "Saving…", true);
   try {
-    const res = await fetch("/api/auth/set-password", {
+    const res = await fetch(isPlatform ? "/api/platform/auth/reset-password" : "/api/auth/set-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password: payload.password, organizationSlug: org }),
+      body: JSON.stringify(
+        isPlatform
+          ? { token, password: payload.password }
+          : { token, password: payload.password, organizationSlug: org }
+      ),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Could not set password");
     setFormStatus(status, "Password saved. You can now sign in.", true);
     const link = $("#setPasswordSignInLink");
     if (link) {
-      link.href = `/member${data.organizationSlug ? `?org=${encodeURIComponent(data.organizationSlug)}` : ""}`;
+      if (isPlatform) {
+        link.href = "/platform";
+        link.textContent = "Go to Platform Sign In";
+      } else {
+        link.href = `/member${data.organizationSlug ? `?org=${encodeURIComponent(data.organizationSlug)}` : ""}`;
+      }
       link.classList.remove("hidden");
     }
     e.target.reset();

@@ -313,6 +313,32 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-21** - **Platform admin forgot-password/reset-link flow.** The
+  platform sign-in card (`/platform`) now has a "Forgot Password?" link that
+  swaps the login form for an email-only "Send Reset Link" form (typed email
+  is carried over; "Back to Sign In" restores). `POST
+  /api/platform/auth/forgot-password` always returns a generic success so it
+  cannot leak which emails have platform access; when the email belongs to an
+  active platform user it emails a one-time link to
+  `/set-password?token=...&scope=platform`. The set-password page detects
+  `scope=platform`, adjusts its copy (1-hour expiry, Platform Administrator
+  account, "Go to Platform Sign In"), and submits to `POST
+  /api/platform/auth/reset-password`, which rotates the hash, deletes all
+  outstanding reset tokens for the account, and kills all platform sessions
+  (same effect as the env-var recovery path). Storage is a new
+  `platform_password_resets` table (token_hash PK, platform_user_id,
+  expires_at; auto-created by ensurePlatformAuthTables) in registry.db;
+  the org-scoped password_setup_tokens table is untouched. Tokens: 32-byte
+  hex, SHA-256 hashed at rest, single-use, 1-hour TTL; a newer request
+  invalidates earlier tokens. Both endpoints are under
+  passwordSetupRateLimit and write security events
+  (`platform.password_reset_requested`, `platform.password_reset`,
+  `_failed`, `_unknown_email`, `_email_failed`). If the email relay/SMTP is
+  not configured the link is never delivered (logged as
+  `_email_failed`); the `PLATFORM_ADMIN_PASSWORD` env-var recovery path
+  remains the fallback. Requires an email provider on Render to actually
+  send; verified end-to-end locally (mint token -> reset -> old password
+  rejected, new password accepted, sessions killed).
 - **2026-12-15** - **Entry-form checkboxes rendered 46px tall (signatory
   list misalignment).** theme.css styles `.entry-form input` with
   min-height 46px, padding 10px 14px, and a border for text fields; the
