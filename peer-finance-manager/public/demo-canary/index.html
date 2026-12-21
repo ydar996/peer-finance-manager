@@ -4,27 +4,29 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex,nofollow" />
-<title>Peer Finance Manager: Simple Demo Guide</title>
+<title>Peer Finance Manager: Demo Cooperative Guide</title>
 <style>
-  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; line-height: 1.65; }
-  .page { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; line-height: 1.6; }
+  .page { max-width: 800px; margin: 0 auto; padding: 32px 20px 64px; }
   h1 { font-size: 26px; margin: 0 0 6px; }
-  h2 { font-size: 19px; margin: 36px 0 10px; padding: 10px 14px; background: #1e7a4e; color: #fff; border-radius: 10px; }
+  h2 { font-size: 19px; margin: 40px 0 12px; padding: 10px 14px; background: #1e7a4e; color: #fff; border-radius: 10px; }
+  h3 { font-size: 15px; margin: 20px 0 6px; }
   p, li { font-size: 15px; }
   ol, ul { padding-left: 24px; }
-  li { margin-bottom: 8px; }
+  li { margin-bottom: 10px; }
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin: 14px 0; }
   .files a { display: inline-block; margin: 4px 8px 4px 0; padding: 9px 14px; border: 1px solid #1e7a4e; border-radius: 9px; color: #1e7a4e; text-decoration: none; font-weight: 600; font-size: 14px; background: #fff; }
   .files a:hover { background: #eaf6ee; }
+  .note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 16px; font-size: 14px; }
   .see { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 16px; font-size: 14px; margin: 8px 0; }
   .see b { color: #166534; }
-  .note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 16px; font-size: 14px; margin: 10px 0; }
   code { background: #eef2f7; border-radius: 5px; padding: 1px 6px; font-size: 13px; }
   .subtle { color: #64748b; font-size: 14px; }
   .nav-hint { color: #1e7a4e; font-weight: 700; }
+  .paste { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px 14px; font-size: 14px; white-space: pre-wrap; margin: 6px 0 12px; }
   table.kv { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.kv td { border: 1px solid #e2e8f0; padding: 8px 10px; }
-  table.kv td:first-child { font-weight: 600; width: 40%; background: #f8fafc; }
+  table.kv td:first-child { font-weight: 600; width: 38%; background: #f8fafc; }
   table.trouble { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.trouble th, table.trouble td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; vertical-align: top; }
   table.trouble th { background: #f8fafc; }
@@ -32,114 +34,326 @@
 </head>
 <body>
 <div class="page">
-  <h1>Show Me the App: A Simple Demo You Can Run Yourself</h1>
-  <p class="subtle">This page walks you through building a pretend Nigerian Cooperative in Peer Finance Manager, step by step. You do not need to know anything about the app beforehand. Every name, email, phone number, and bank line is made up. Allow about an hour the first time. Want every last detail? There is a <a href="full-guide.html">full walkthrough</a> too.</p>
+  <h1>Demo Cooperative: Simple Step-by-Step Setup and Walkthrough</h1>
+  <p class="subtle">This page shows anyone how to build a pretend Nigerian Cooperative in Peer Finance Manager and try every feature, no experience needed. Follow the steps in order: each one tells you exactly what to click and exactly what to type. Allow 60-75 minutes the first time. Everything is made up: names, emails, phones, account numbers.</p>
 
   <div class="card">
-    <b>When you finish, you will have:</b>
+    <h3 style="margin-top:0">What you will have when finished</h3>
     <ul>
-      <li>A working Cooperative with 14 members, real-looking balances, and a bank ledger that reconciles</li>
-      <li>Five loans at every stage of life: one fully repaid, two partway through, and two you create yourself (application, guarantors, e-signatures, disbursement)</li>
-      <li>A report showing whose savings are tied up backing loans and how much cash is free</li>
-      <li>Member logins, so you can show what members see on their own phones</li>
+      <li>A working Cooperative with 14 members, full account balances, and a bank ledger that reconciles itself</li>
+      <li>5 loans covering every stage: one fully repaid, two partway through, and two you create end-to-end yourself at different repayment periods (application, guarantors, e-signatures, disbursement)</li>
+      <li>A live Encumbrance report showing pledges, releases, and each member's free balance</li>
+      <li>Member portal logins so you can show the member's side</li>
     </ul>
   </div>
 
-  <h2>1. Download the Nine Files</h2>
-  <p>Click each link. If a file opens in the browser instead of downloading, press <code>Ctrl+S</code> and save it to your Downloads folder.</p>
+  <h2>Step 1: Download the Data Files</h2>
+  <p>Click each link below. If a file opens in the browser as text instead of downloading, press <code>Ctrl+S</code> (or right-click the link and choose "Save link as") and save it to your Downloads folder. You need all nine.</p>
   <div class="card files">
     <a href="canary-demo-members.csv" download>1. Members List</a>
     <a href="canary-demo-bank-accounts.csv" download>2. Bank Accounts</a>
     <a href="canary-demo-bank-statement.csv" download>3. Bank Statement (Oct-Nov)</a>
     <a href="canary-demo-statement-december.csv" download>4. Bank Statement (December)</a>
-    <a href="canary-about-us.txt" download>5. About Page Text</a>
-    <a href="canary-bylaws.txt" download>6. Bylaws Text</a>
-    <a href="canary-community.jpg" download>7. Photo 1</a>
-    <a href="canary-members-meeting.jpg" download>8. Photo 2</a>
-    <a href="canary-growth.jpg" download>9. Photo 3</a>
-    <p class="subtle">The first four are the important ones: a list of 14 pretend members, the Cooperative's two bank accounts, and two pretend bank statements. The last five are ready-made words and photos for the public web pages at the end.</p>
+    <p class="subtle">What they are: a member spreadsheet (14 people), the Cooperative's two bank accounts, and two fake bank statements in Nigerian format (date, description, debit, credit). Statement 3 builds the Cooperative's history; statement 4 is the monthly top-up you import later.</p>
+  </div>
+  <div class="card files">
+    <a href="canary-about-us.txt" download>5. About Us Page Text</a>
+    <a href="canary-bylaws.txt" download>6. Bylaws Page Text</a>
+    <a href="canary-community.jpg" download>7. About Photo 1</a>
+    <a href="canary-members-meeting.jpg" download>8. About Photo 2</a>
+    <a href="canary-growth.jpg" download>9. About Photo 3</a>
+    <p class="subtle">What they are: ready-made text and photos for the Cooperative's public pages, used in Step 12d. No writing needed: you paste what is in the files.</p>
   </div>
 
-  <h2>2. Create the Cooperative</h2>
+  <h2>Step 2: Create the Cooperative</h2>
   <ol>
-    <li>Open <a href="https://peerfinancemanager.com/register">peerfinancemanager.com/register</a>.</li>
-    <li>Type <code>Canary Union Cooperative Society</code> and click <strong>Continue</strong>, then <strong>Yes, Use This Name</strong>.</li>
-    <li>An <strong>Organization Code</strong> appears (like <code>canary-union-123</code>). <b>Write it down</b>: you need it every time you sign in.</li>
-    <li>Choose <strong>Nigeria</strong> as the country.</li>
-    <li>Enter your real email, a password, and your name. Click <strong>Create Cooperative</strong>.</li>
+    <li>Open <a href="https://peerfinancemanager.com/register">peerfinancemanager.com/register</a> in your browser.</li>
+    <li>Type the Cooperative name <code>Canary Union Cooperative Society</code> and click <strong>Continue</strong>. (Use this exact name: the ready-made page text in Step 12d already says it. If you pick a different name, open the two text files and replace the name everywhere.)</li>
+    <li>The app asks "Is This the Correct Cooperative Name?" Click <strong>Yes, Use This Name</strong>.</li>
+    <li>An <strong>Organization Code</strong> appears (something like <code>canary-union-123</code>). This code is the Cooperative's login ID: write it down or click <strong>Save to Device</strong>. You need it for every sign-in.</li>
+    <li>Under <strong>Select Country of Business Location</strong>, choose <strong>Nigeria</strong>.</li>
+    <li>Enter your real email as <strong>Administrator Email</strong>, a password (8+ characters), and your name.</li>
+    <li>Click <strong>Create Cooperative</strong>.</li>
   </ol>
-  <div class="note"><b>Stuck?</b> New Cooperatives start inactive. If every click says "subscription inactive", send your Organization Code to the platform owner and ask them to switch it on.</div>
+  <div class="see"><b>You should see:</b> a success message and a sign-in option.</div>
+  <div class="note"><strong>If sign-in works but every action says "subscription inactive" or "pending":</strong> the new Cooperative starts inactive until the platform owner activates it. Send them your Organization Code and ask them to flip it on in Platform Administration. This takes them under a minute.</div>
 
-  <h2>3. Sign In and Load the Starting Data</h2>
-  <p>Do these three short jobs in the admin area at <a href="https://peerfinancemanager.com/admin">peerfinancemanager.com/admin</a> (Organization Code + your email + password):</p>
+  <h2>Step 3: Sign In as Administrator</h2>
   <ol>
-    <li><b>Bank accounts:</b> click <span class="nav-hint">Import</span> in the left menu, open <strong>Bank Accounts and Import Settings</strong>, and upload file 2 (<code>canary-demo-bank-accounts.csv</code>). Two accounts appear: GTBank and Zenith.</li>
-    <li><b>Members:</b> still on Import, open <strong>Member Import Template</strong> and upload file 1 (<code>canary-demo-members.csv</code>). Preview, confirm. All 14 members appear under <span class="nav-hint">Members &amp; Accounts</span>.</li>
-    <li><b>Member logins:</b> click <span class="nav-hint">Users</span>, then <strong>Generate Member Credentials</strong>, then <strong>Download Credentials CSV</strong>. That file holds every member's username and temporary password: find the rows for <b>Adaeze Okonkwo</b> and <b>Dotun Ogunleye</b> now; you need them soon.</li>
+    <li>Go to <a href="https://peerfinancemanager.com/admin">peerfinancemanager.com/admin</a>.</li>
+    <li>Enter <strong>Organization Code</strong> (from Step 2), your email, and your password. Click <strong>Sign In</strong>.</li>
   </ol>
+  <div class="see"><b>You should see:</b> the Cooperative Manager dashboard with a menu down the left side. The tabs you will use are grouped like this:
+    <ul style="margin-top:8px">
+      <li><b>Finance:</b> Cooperative Books, Members &amp; Accounts, Loans, Record, Import</li>
+      <li><b>Reporting:</b> Status Report</li>
+      <li><b>Community:</b> Meetings, Messages, Public Pages, Forms &amp; Documents</li>
+      <li><b>Administration:</b> Subscription, Users, Automated Messages, Security, Maintenance</li>
+    </ul>
+  </div>
 
-  <h2>4. Upload the First Bank Statement</h2>
+  <h2>Step 4: Review Membership Policy (2 Minutes)</h2>
   <ol>
-    <li>Go to <span class="nav-hint">Import</span>, then <strong>Import New Bank Activity</strong>.</li>
-    <li>Pick <strong>Main Operations Account</strong>, upload file 3 (<code>canary-demo-bank-statement.csv</code>), click <strong>Preview</strong>, then <strong>Add New Transactions</strong>.</li>
-  </ol>
-  <div class="see"><b>You just showed the headline feature:</b> one bank statement automatically sorted itself. Deposits matched themselves to the right members, fees were filed, expenses were logged, three loans opened (Emeka 800,000, Funke 250,000, Halima 200,000) and the books now reconcile. Click around <span class="nav-hint">Cooperative Books</span>, <span class="nav-hint">Members &amp; Accounts</span>, and <span class="nav-hint">Loans</span> to see it all.</div>
-
-  <h2>5. The Loan Story (the Best Part)</h2>
-  <p>A member with small savings applies for a bigger loan, names guarantors, everyone signs the real contract online, and the money appears on the next statement.</p>
-  <ol>
-    <li><b>Apply as the member.</b> In a private/incognito window open <a href="https://peerfinancemanager.com/member">peerfinancemanager.com/member</a> and sign in as <b>Adaeze Okonkwo</b> (credentials CSV). She must set a new password first: use something simple. On <strong>My Account</strong>, open <strong>Apply for a Loan</strong>, request <b>exactly 300,000</b> (exact matters), purpose "shop inventory", guarantors <b>Ngozi Eze</b> and <b>Emeka Balogun</b>. Submit.</li>
-    <li><b>Approve as admin.</b> Back in the admin window, open <span class="nav-hint">Loans</span>, open her application, send the terms at <strong>12 Months</strong>. Log in as Adaeze once more: a <strong>Loan Terms to Review</strong> card is waiting on My Account: accept it. Then approve the application as admin.</li>
-    <li><b>Fill in the contract details once.</b> In <span class="nav-hint">Forms &amp; Documents</span>, under <strong>Form &amp; Document Ids</strong>, enter: Governing Law County <code>Lagos</code>, Governing Law State <code>Lagos</code>, Cooperative Address <code>14 Marina Road</code>, City <code>Lagos</code>, State <code>LA</code>, Zip <code>101241</code>, Phone <code>+234 700 442 9000</code>. Set <strong>Document Signatory</strong> to <b>Chinedu Adebayo</b>. Save. This makes the issued agreements look like finished contracts.</li>
-    <li><b>Sign everything.</b> On the loan row open <strong>Agreements</strong> and click <strong>Issue All Agreement Documents</strong>. Open every <strong>Sign</strong> link and sign each (you are signing on everyone's behalf for the demo). When all signatures are in, the loan reads <strong>Ready for Disbursement</strong>.</li>
-    <li><b>Do it once more, different term.</b> Repeat as <b>Dotun Ogunleye</b>: apply for <b>exactly 400,000</b>, guarantors <b>Ibrahim Danjuma</b> and <b>Segun Afolabi</b>, admin sends terms at <strong>18 Months</strong>, he accepts, admin approves, issue documents, sign all.</li>
-  </ol>
-  <div class="see"><b>You should see:</b> two fully signed applications at two different tenures, waiting for money.</div>
-
-  <h2>6. Upload the December Statement</h2>
-  <ol>
-    <li><span class="nav-hint">Import</span> then <strong>Import New Bank Activity</strong>: Main Operations Account, file 4 (<code>canary-demo-statement-december.csv</code>), Preview, <strong>Add New Transactions</strong>.</li>
-  </ol>
-  <div class="see"><b>Three things happen at once:</b> the two disbursement rows (300,000 to Adaeze, 400,000 to Dotun) match themselves to the signed applications and open their loan accounts; Halima's last repayments flip her loan to <b>Paid</b>; and every member's monthly contribution lands on their account. Open <span class="nav-hint">Loans</span>: five loans at five different stages on one screen. <b>Party trick:</b> upload file 3 a second time: every row shows <strong>Skipped</strong>, proving the app never double-counts a bank line.</div>
-
-  <h2>7. The Encumbrance Report: Who Backs What</h2>
-  <ol>
-    <li>Open <span class="nav-hint">Encumbrance</span> in the left menu. Adaeze's and Dotun's loans already show who pledged what: the app recorded it automatically when the loans disbursed.</li>
-    <li>The three older loans say <b>pledges not recorded</b> (they came from bank lines, so the app will not guess). To see the mechanics: click <strong>Fill In</strong> on Emeka's row, type <code>800000</code>, save. Do the same for Funke (<code>250000</code>) and Halima (<code>200000</code>). Then open <strong>Record a Pledge</strong> and add <b>Kunle Salami</b> as a guarantor on Funke's loan for <code>250000</code>.</li>
-    <li>Read the columns: <b>Pledged</b> is what a member promised, <b>Still Encumbered</b> is locked, <b>Released</b> is what repayments freed, and <b>Net Available</b> is the member's truly free cash.</li>
+    <li>Click <span class="nav-hint">Record</span> in the left menu, then open the <strong>Membership Policy</strong> section.</li>
+    <li>You will see the Nigerian defaults already set: <strong>One-Time Registration Fee</strong> model, fee amount 50,000, initial contribution 50,000. Leave them as they are.</li>
+    <li>Optional but recommended for the demo: turn on <strong>Enable Share Capital Accounts</strong>. This gives every member a third account (Contributions, Loan, Share Capital) which is common for Nigerian Cooperatives. Click <strong>Save Membership Policy</strong> if you change anything.</li>
   </ol>
 
-  <h2>8. Optional Extras (If You Have Time)</h2>
+  <h2>Step 5: Add the Bank Accounts</h2>
+  <ol>
+    <li>Click <span class="nav-hint">Import</span>, then open <strong>Bank Accounts and Import Settings</strong>.</li>
+    <li>Find the <strong>Bank Account Import Template</strong> upload option and choose the file <code>canary-demo-bank-accounts.csv</code>.</li>
+    <li>Upload it.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> two accounts listed: <em>Main Operations Account (GTBank, primary)</em> and <em>Reserve Savings Account (Zenith Bank)</em>. The GTBank one is where the statements will import.</div>
+
+  <h2>Step 6: Import the 14 Members</h2>
+  <ol>
+    <li>Still on <span class="nav-hint">Import</span>, open <strong>Member Import Template</strong>.</li>
+    <li>Upload <code>canary-demo-members.csv</code> and preview it. The preview shows the 14 rows it will create (First Name + Last Name are the only required columns; the file includes full biodata: gender, date of birth, phone, address, next of kin).</li>
+    <li>Confirm the import.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> a success count of 14. Now click <span class="nav-hint">Members &amp; Accounts</span>: all 14 members are listed with zero balances (nothing has happened yet: that is correct).</div>
+  <div class="note"><strong>Names to remember for later:</strong> <b>Adaeze Okonkwo</b> (CAN-104, lowest balance, will need guarantors), <b>Dotun Ogunleye</b> (CAN-113, second loan applicant), <b>Emeka Balogun</b> (CAN-103, biggest saver), <b>Ngozi Eze</b> and <b>Funke Okafor</b>.</div>
+
+  <h2>Step 7: Give Every Member a Portal Login (One Click)</h2>
+  <ol>
+    <li>Click <span class="nav-hint">Users</span>.</li>
+    <li>In the <strong>Provision All Member Logins</strong> card, click <strong>Generate Member Credentials</strong>. This creates a username and a temporary password for all 14 members at once.</li>
+    <li>Click <strong>Download Credentials CSV</strong> and keep that file safe. It has every member's username and temporary password.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> the Member Portal Accounts table fills with 14 rows.</div>
+  <div class="note"><strong>Find Adaeze Okonkwo's and Dotun Ogunleye's rows in the CSV now</strong> and keep their usernames and temporary passwords handy: you will log in as each of them in Step 10. On first sign-in every member must set a new password, which is normal.</div>
+
+  <h2>Step 8: Import the First Bank Statement</h2>
+  <ol>
+    <li>Click <span class="nav-hint">Import</span>, then <strong>Import New Bank Activity</strong>.</li>
+    <li>Choose <strong>Main Operations Account</strong> in the bank account dropdown.</li>
+    <li>Upload <code>canary-demo-bank-statement.csv</code> and click <strong>Preview</strong>.</li>
+    <li>Scroll the preview table. Each row shows a status: <strong>New</strong> (will be added), or <strong>Review</strong> (the app guessed but wants your confirmation). Check that deposit rows show member names attached and that the two <strong>Loan Disbursement</strong> rows are typed correctly. Fix anything with the Type/Member dropdowns, or approve rows as-is.</li>
+    <li>Click <strong>Add New Transactions</strong>.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> ~36 rows added. This one file creates:
+    <ul style="margin-top:6px">
+      <li>14 opening contribution deposits matched to members automatically (Naira amounts up to 1,200,000 for Emeka Balogun)</li>
+      <li>3 entrance/membership fees</li>
+      <li><strong>3 loans opened</strong>: Emeka Balogun 800,000, Funke Okafor 250,000, and Halima Sanni 200,000 (hers finishes repaying in December), each with repayments already arriving</li>
+      <li>Expenses (stamp duty, SMS charge, audit fee), bank interest and dividend income, and a 500,000 fixed-deposit investment</li>
+    </ul>
+  </div>
+  <div class="note"><strong>Member acknowledgment emails:</strong> importing sends each member a payment acknowledgment notice in their portal inbox (and by email when email is configured). This is automatic: no action needed.</div>
+
+  <h2>Step 9: See the Results (5 Minutes of Clicking Around)</h2>
   <ul>
-    <li><b>Message all members:</b> <span class="nav-hint">Messages</span>, type a subject and body, send, then reply as Adaeze from her portal inbox.</li>
-    <li><b>Schedule a meeting:</b> <span class="nav-hint">Meetings</span>, title "December General Meeting", save, click <strong>Announce to Members</strong>.</li>
-    <li><b>Public pages:</b> <span class="nav-hint">Public Pages</span>: paste file 5 into the About page, upload the three photos (files 7-9), paste file 6 into Bylaws, publish both, open the public link. Anyone can see it, no login.</li>
-    <li><b>A stranger applies:</b> incognito, open <code>/c/&lt;your-org-code&gt;/apply</code>, submit a pretend application, then accept the person under <span class="nav-hint">Forms &amp; Documents</span>: they become member 15 with their own login.</li>
-    <li><b>Statements and reports:</b> any member profile has a month picker for a PDF statement; <span class="nav-hint">Status Report</span> generates the monthly members report.</li>
+    <li><span class="nav-hint">Cooperative Books</span>: dashboard cards now show total contributions, loans outstanding, expenses, and investments. Bank Reconcile Status should read <strong>Reconciled</strong>.</li>
+    <li><span class="nav-hint">Members &amp; Accounts</span>: every member shows a Contributions balance. Click a name (try Emeka Balogun) to open their full account: deposits, the 800,000 loan, repayments.</li>
+    <li><span class="nav-hint">Loans</span>: three loans on the books at different stages of repayment. Open one to see the repayment schedule and balances.</li>
+    <li><span class="nav-hint">Status Report</span>: generate the monthly report to see the summary view members would receive.</li>
+    <li><span class="nav-hint">Record</span>: this is where day-to-day manual entries live (deposits, withdrawals, new member registration, expenses, loan entries). Try recording a small manual deposit for any member to see it appear instantly.</li>
   </ul>
-  <p class="subtle">Exact click-by-click scripts for all of these (including word-for-word text to paste) are in the <a href="full-guide.html">full walkthrough</a>.</p>
 
-  <h2>If Something Goes Wrong</h2>
+  <h2>Step 10: The Full Loan Story (the Highlight of the Demo)</h2>
+  <p>This is the flagship flow: a member applies for more than they have saved, names guarantors, everyone signs, and the money lands on the next statement.</p>
+  <h3>10a. Log in as the member</h3>
+  <ol>
+    <li>Sign out of the admin session (or open a private/incognito window).</li>
+    <li>Go to <a href="https://peerfinancemanager.com/member">peerfinancemanager.com/member</a>.</li>
+    <li>Sign in with your <strong>Organization Code</strong>, <strong>Adaeze Okonkwo's username</strong> from the credentials CSV, and her <strong>temporary password</strong>.</li>
+    <li>The app makes her set a new password: pick something simple you will remember (for example <code>DemoMember2026!</code>).</li>
+  </ol>
+  <h3>10b. Look around as a member</h3>
+  <ul>
+    <li>Her <strong>My Account</strong> page shows her Contributions balance (65,000: small), account history, and a monthly statement picker.</li>
+    <li><strong>Messages</strong> shows the payment acknowledgment from the import earlier.</li>
+  </ul>
+  <h3>10c. Apply for the loan</h3>
+  <ol>
+    <li>On My Account, open the <strong>Apply for a Loan</strong> card.</li>
+    <li>Fill the embedded loan form: apply for <strong>exactly 300,000</strong> (this exact amount matters for Step 11), give a purpose like "shop inventory", and name <strong>two guarantors</strong> when the form asks: <strong>Ngozi Eze</strong> and <strong>Emeka Balogun</strong>. The form asks for guarantors because 300,000 is more than her 65,000 contributions: that is the rule.</li>
+    <li>Submit.</li>
+  </ol>
+  <h3>10d. Approve it as the administrator</h3>
+  <ol>
+    <li>Log back in as the admin (close the incognito window or sign out/sign in).</li>
+    <li>Open <span class="nav-hint">Loans</span>. Adaeze's application is at the top of the pending list. Open it.</li>
+    <li>Review the terms and send/approve them. Leave the repayment term at <strong>12 Months</strong> (you will offer a different repayment period on the next application). The member then accepts the terms on her side (log in as Adaeze again: a <strong>Loan Terms to Review</strong> card appears on My Account: open it and accept).</li>
+    <li>Back as admin, approve the application. The <strong>Agreements</strong> column for that loan now shows the signing pipeline.</li>
+  </ol>
+  <h3>10e. Set up document details (one time, 2 minutes)</h3>
+  <p>Issued agreements prefill the Cooperative's details from these settings, so they come out looking like a finished contract, not a blank form.</p>
+  <ol>
+    <li>Click <span class="nav-hint">Forms &amp; Documents</span> and scroll to <strong>Form &amp; Document Ids</strong>. The form and document ids are already filled in: they were auto-provisioned when the Cooperative was created.</li>
+    <li>Fill in: <strong>Governing Law County</strong> <code>Lagos</code>, <strong>Governing Law State</strong> <code>Lagos</code>, <strong>Cooperative Address Line 1</strong> <code>14 Marina Road</code>, <strong>Cooperative City</strong> <code>Lagos</code>, <strong>Cooperative State</strong> <code>LA</code>, <strong>Cooperative Zip</strong> <code>101241</code>, <strong>Cooperative Phone</strong> <code>+234 700 442 9000</code>.</li>
+    <li>Under <strong>Document Signatory</strong>, pick <strong>Chinedu Adebayo</strong> (the founding member: he countersigns every loan document on behalf of the Cooperative).</li>
+    <li>Click <strong>Save Form &amp; Document Ids</strong>.</li>
+  </ol>
+  <h3>10f. Run the signing pipeline</h3>
+  <ol>
+    <li>On the Loans row, open the <strong>Agreements</strong> view and click <strong>Issue All Agreement Documents</strong>.</li>
+    <li>The panel shows a checklist: the <strong>Personal Loan Agreement</strong> (needs signatures from Adaeze + a Cooperative representative) plus <strong>one Personal Loan Guaranty per guarantor</strong> (each guarantor + the representative).</li>
+    <li>Open any <strong>Sign</strong> link and look at the document first: it is the real agreement, prefilled with names, amounts, the Cooperative's address, and the repayment schedule. Each signer has their own <strong>Sign</strong> link: open each and complete the signature. You are signing on everyone's behalf for the demo: that is fine, each link is its own signer.</li>
+    <li>As documents complete, the checklist ticks them off. When every signature is in, the stage reads <strong>Ready for Disbursement</strong>. The app will not let an unsigned loan disburse: this is the control that keeps the books honest.</li>
+  </ol>
+  <h3>10g. A second application, a different repayment period</h3>
+  <p>Run the same flow once more, faster this time, to show loans at different terms sitting side by side.</p>
+  <ol>
+    <li>Log in as <strong>Dotun Ogunleye</strong> (credentials CSV from Step 7, set a new password on first sign-in) and apply for <strong>exactly 400,000</strong> with a purpose like "delivery van". His contributions are about 180,000, so the form asks for guarantors again: name <strong>Ibrahim Danjuma</strong> and <strong>Segun Afolabi</strong>.</li>
+    <li>As admin, open his application in <span class="nav-hint">Loans</span> and send the terms with the repayment term set to <strong>18 Months</strong> (different from Adaeze's 12).</li>
+    <li>Log in as Dotun, accept the terms, then approve as admin and click <strong>Issue All Agreement Documents</strong> on his loan. Sign every link like before: his guarantors each get a Personal Loan Guaranty.</li>
+    <li>You now have two signed applications ready to disburse at two different repayment periods.</li>
+  </ol>
+
+  <h2>Step 11: Disburse the Loans and Do the Monthly Top-Up</h2>
+  <ol>
+    <li>As admin, go to <span class="nav-hint">Import</span> then <strong>Import New Bank Activity</strong> again.</li>
+    <li>Choose Main Operations Account, upload <code>canary-demo-statement-december.csv</code>, Preview, then <strong>Add New Transactions</strong>.</li>
+    <li>Two rows are loan disbursements: <code>LOAN DISBURSEMENT TO OKONKWO ADAEZE</code> for 300,000 and <code>LOAN DISBURSEMENT TO OGUNLEYE DOTUN</code> for 400,000. Because each loan is approved and fully signed for exactly those amounts, the import <strong>matches each one to its application automatically</strong> and opens the loan accounts. Check the Loans tab: five loans now, at five different stages.</li>
+    <li>Halima Sanni's two December repayments finish her loan: her row now reads <strong>Paid</strong> with Outstanding 0.00. That is the whole lifecycle on one screen: paid, mid-term, and just-disbursed.</li>
+    <li>Log in as Adaeze once more: her Loan Outstanding shows the new loan and her signing status.</li>
+  </ol>
+  <div class="note"><strong>Great demo trick:</strong> upload the October-November file a second time. Every row shows <strong>Skipped</strong>: the app never double-counts an imported bank line.</div>
+
+  <h3>11a. The Encumbrance Report: pledges, releases, and free cash</h3>
+  <p>This is how the Cooperative tracks whose savings back which loan, and how much cash is actually free to lend or withdraw.</p>
+  <ol>
+    <li>Open <span class="nav-hint">Encumbrance</span> in the left menu. Adaeze's and Dotun's loans already show pledge rows: they were <strong>recorded automatically at disbursement</strong> from the guarantors named on each application (borrower first, then each guarantor).</li>
+    <li>The three ledger loans show <strong>pledges not recorded</strong>: they came from bank statements, so the app does not guess. Record them to see the mechanics: click <strong>Fill In</strong> on Emeka Balogun's borrower row, enter <code>800000</code>, save. Fill In Funke Okafor's borrower row with <code>250000</code>, then open the <strong>Record a Pledge</strong> panel at the top and add <strong>Kunle Salami</strong> as a guarantor on her loan with <code>250000</code>. Finally Fill In Halima Sanni's borrower row with <code>200000</code>.</li>
+    <li>Read the columns: <strong>Pledged</strong> is what a member committed, <strong>Still Encumbered</strong> is what is still locked, <strong>Released</strong> is what repayments have freed. Halima's paid loan shows her pledge fully Released: obligations unwind as repayments arrive, guarantor portions first, the borrower's last.</li>
+    <li><strong>Net Available</strong> is the free-cash number: contributions minus encumbered pledges. That is what each member can still pledge to new loans or withdraw, which is exactly the visibility an admin needs before approving the next application.</li>
+  </ol>
+
+  <h2>Step 12: The Rest of the App, Scripted</h2>
+  <p>Each part below tells you exactly what to click and gives you the exact text to type or paste, so nothing is left to improvise.</p>
+
+  <h3>12a. Send a message to all members, then get a reply</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Messages</span>. Under <strong>Send To</strong>, leave <strong>All Members</strong> selected.</li>
+    <li>In <strong>Subject</strong>, type: <code>December General Meeting: Saturday 10 AM</code></li>
+    <li>In the message body, paste exactly this:
+      <div class="paste">Dear Members,
+
+Our December general meeting holds this Saturday at 10:00 AM at the Cooperative Hall, 14 Bode Thomas Street, Surulere, Lagos.
+
+We will review the October-November accounts, vote on the 2026 dues schedule, and take questions. Every member is expected to attend or send apologies.
+
+The Executive Committee</div>
+    </li>
+    <li>Click <strong>Send Message</strong>.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> the thread appear in <strong>Sent</strong> (mail-style row with avatar and preview).</div>
+  <ol start="5">
+    <li>Now log in as Adaeze (incognito window, <a href="https://peerfinancemanager.com/member">peerfinancemanager.com/member</a>). Open <strong>Messages</strong>: the message is in her Inbox. Open it, click <strong>Reply</strong>, type: <code>Noted, I will attend. Please confirm the venue is the same hall as last time.</code> and send.</li>
+    <li>Back in the admin window, refresh <span class="nav-hint">Messages</span>.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> the thread back in your Inbox with her reply inside, threaded like email.</div>
+  <div class="note"><strong>Optional:</strong> send a second message with <strong>Selected Members</strong>: tick the checkboxes beside 3 names (the counter shows "3 of 14 Selected") and send a short note. Only those 3 receive it.</div>
+
+  <h3>12b. Schedule and announce a meeting</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Meetings</span>, open <strong>Schedule a Meeting</strong>, and fill:
+      <ul>
+        <li><strong>Title:</strong> <code>December General Meeting</code></li>
+        <li><strong>Date:</strong> the next Saturday on the calendar</li>
+        <li><strong>Time:</strong> <code>10:00</code></li>
+        <li><strong>Location:</strong> <code>Cooperative Hall, 14 Bode Thomas Street, Surulere, Lagos</code></li>
+        <li><strong>Virtual link:</strong> leave empty</li>
+        <li><strong>Agenda:</strong> paste exactly this:
+          <div class="paste">1. Opening and welcome
+2. Minutes of the November meeting
+3. Financial report for October-November
+4. Vote: 2026 dues schedule
+5. Any other business</div>
+        </li>
+      </ul>
+    </li>
+    <li>Click <strong>Save Draft</strong>.</li>
+    <li>The meeting appears in the list with an <strong>Announce to Members</strong> button. Click it and confirm.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> status change to <strong>Announced</strong>. Log in as Adaeze: the meeting shows on her portal's upcoming meetings, and members get an email when email is configured.</div>
+  <div class="note"><strong>Also on this tab:</strong> <strong>Meeting Reminder Settings</strong> controls the automatic reminder email (default: 24 hours before). Leave the default.</div>
+
+  <h3>12c. Look at the automated messages</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Automated Messages</span>.</li>
+    <li>Browse the cards: these are the templates the app sends on its own (payment acknowledgments, dues reminders, meeting notices, report announcements). Open one and read it; no edits needed.</li>
+    <li>Note the gate at the top: when <strong>member notifications</strong> are off, every automated email and portal notice is held for later resend. Leave it on.</li>
+  </ol>
+
+  <h3>12d. Publish the public pages (paste, no writing)</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Public Pages</span>, open <strong>About Us Page</strong>.</li>
+    <li>Open <code>canary-about-us.txt</code> (file 5 from Step 1) in Notepad, select all, copy, and paste it into the page body. Lines like <code>about/canary-community.jpg</code> are photo slots: they are not typos.</li>
+    <li>In the images area of the same section, upload the three photos (files 7-9): <code>canary-community.jpg</code>, <code>canary-members-meeting.jpg</code>, <code>canary-growth.jpg</code>. Keep the filenames exactly as downloaded so the photo slots match.</li>
+    <li>Tick <strong>Publish</strong>, then <strong>Save About Page</strong>.</li>
+    <li>Open <strong>Bylaws Page</strong>, paste the contents of <code>canary-bylaws.txt</code> (file 6), tick <strong>Publish</strong>, <strong>Save Bylaws Page</strong>. (No images on this one.)</li>
+    <li>Click the public link buttons: <code>/c/&lt;your-code&gt;/about</code> and <code>/bylaws</code>. They open in a new tab, no login needed: this is what the outside world sees.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> a public About page with the three photos in place of the <code>about/...</code> lines, and a published Bylaws page.</div>
+
+  <h3>12e. Take a real membership application</h3>
+  <ol>
+    <li>In an incognito window (so you are acting like a stranger), open <code>https://peerfinancemanager.com/c/&lt;your-org-code&gt;/apply</code>.</li>
+    <li>Fill the application form as this fake person:
+      <ul>
+        <li><strong>Name:</strong> Ijeoma Nwachukwu</li>
+        <li><strong>Email:</strong> <code>ijeoma.nwa.demo@gmail.com</code></li>
+        <li><strong>Phone:</strong> <code>+234 803 555 0101</code></li>
+        <li><strong>Address:</strong> <code>12 Adeola Odeku Street, Victoria Island, Lagos</code></li>
+        <li>Anything else the form asks (date of birth, next of kin): invent plausible values.</li>
+      </ul>
+    </li>
+    <li>Submit. Close the incognito window.</li>
+    <li>Back as admin, click <span class="nav-hint">Forms &amp; Documents</span>. Under <strong>Membership Applications</strong>, Ijeoma's application is listed.</li>
+    <li>Click <strong>Accept Member</strong>. The app creates her member record, generates her portal login, and emails her a welcome message when email is configured.</li>
+  </ol>
+  <div class="see"><b>You should see:</b> Ijeoma in <span class="nav-hint">Members &amp; Accounts</span> (15 members now), and her login row in <span class="nav-hint">Users</span>.</div>
+  <div class="note"><strong>Also on this tab:</strong> the FlexxForms settings (membership form, loan form, agreement documents) were provisioned automatically when the Cooperative was created. Nothing to configure.</div>
+
+  <h3>12f. Record manual entries</h3>
+  <ol>
+    <li>Click <span class="nav-hint">Record</span>, open <strong>Member Contributions Account</strong>. Choose member <code>Dotun Ogunleye</code>, type <code>50000</code> as a deposit, today's date, save.</li>
+    <li>Open <strong>Registration Fee</strong>. Choose member <code>Halima Sanni</code>, amount <code>50000</code>, save. Her registration fee is now marked paid.</li>
+    <li>Open <strong>Cooperative Expense</strong>. Amount <code>25000</code>, description <code>Printing and stationery</code>, save.</li>
+    <li>Optional: open <strong>New Loan</strong> or <strong>Loan Repayment</strong> to see the manual loan entry screens (used for loans not created through the application flow).</li>
+  </ol>
+  <div class="see"><b>You should see:</b> each entry land immediately. Open the member's profile in <span class="nav-hint">Members &amp; Accounts</span>: the deposit and fee show on their account; the expense shows in <span class="nav-hint">Cooperative Books</span>.</div>
+
+  <h3>12g. Statements, the monthly report, email test, audit log</h3>
+  <ol>
+    <li><strong>Member statement:</strong> in <span class="nav-hint">Members &amp; Accounts</span> open Emeka Balogun's profile, use the month picker to pick November, download the PDF (or Excel). In Adaeze's member portal, the same picker lives under <strong>My Account</strong>.</li>
+    <li><strong>Monthly report:</strong> <span class="nav-hint">Status Report</span> then <strong>Generate Report</strong>. Click <strong>Send Preview to Admin Only</strong> to email it to yourself first, then <strong>Publish to Members</strong>: members get the announcement.</li>
+    <li><strong>Email test:</strong> <span class="nav-hint">Maintenance</span> then <strong>Email Sending Test</strong>. Type your own email address, click <strong>Send Test Email</strong>. Check your inbox (and spam): the From line should read <em>Your Cooperative Name &lt;notifications@peerfinancemanager.com&gt;</em>.</li>
+    <li><strong>Audit trail:</strong> <span class="nav-hint">Security</span> shows the log of today's sign-ins and changes: everything you just did is recorded there.</li>
+    <li><strong>Billing:</strong> <span class="nav-hint">Subscription</span> shows the Cooperative's plan status.</li>
+  </ol>
+
+  <h2>When Something Goes Wrong</h2>
   <table class="trouble">
     <tr><th>What you see</th><th>What to do</th></tr>
-    <tr><td>"Subscription inactive" everywhere</td><td>Send your Organization Code to the platform owner to switch on.</td></tr>
-    <tr><td>File will not upload</td><td>Wrong section: members go to Member Import Template, statements go to Import New Bank Activity.</td></tr>
-    <tr><td>Statement row says Review with no member</td><td>Pick the member from the dropdown on that row. The app learns the name for next time.</td></tr>
-    <tr><td>Member cannot sign in</td><td>Three boxes must all be right: Organization Code, username, password. Copy them from the credentials CSV.</td></tr>
-    <tr><td>Disbursement did not open a loan</td><td>It matches by exact amount and only after every signature is in. Check the loan reads Ready for Disbursement and the amounts match (300,000 / 400,000).</td></tr>
-    <tr><td>Contract has blank fields</td><td>You skipped the document details in step 5 item 3: fill them in, then re-issue the documents.</td></tr>
+    <tr><td>"Subscription inactive / pending" on any action</td><td>Only the platform owner can activate. Send them your Organization Code.</td></tr>
+    <tr><td>CSV will not upload / preview empty</td><td>Confirm you picked the right section (member file goes to Member Import Template, statement goes to Import New Bank Activity). Re-download the file if it opened as text and you edited it.</td></tr>
+    <tr><td>Statement row shows Review with no member attached</td><td>Use the Member dropdown on that row to pick the right member: narrations like <code>SURNAME FIRSTNAME</code> usually match automatically, and the app learns the alias once you fix one.</td></tr>
+    <tr><td>Cannot find a member in a search box</td><td>Check Members &amp; Accounts that the import ran. Search by first OR last name.</td></tr>
+    <tr><td>Member sign-in fails</td><td>All three boxes must be right: Organization Code, username (or email), password. Copy them from the credentials CSV. Temporary passwords are replaced by the new password you set on first sign-in.</td></tr>
+    <tr><td>Loan signing links not showing</td><td>Open the loan's Agreements view after approving. If docs did not auto-issue, click <strong>Issue All Agreement Documents</strong>.</td></tr>
+    <tr><td>Adaeze's or Dotun's disbursement did not link to their loan</td><td>It matches by exact amount: the application must be approved and fully signed for the same figure (300,000 for Adaeze, 400,000 for Dotun). Otherwise the row imports as a normal entry and the loan stays pending.</td></tr>
+    <tr><td>Issued document shows blank lender or venue fields</td><td>Fill in the document details once in Forms &amp; Documents, Form &amp; Document Ids (Step 10e), then re-issue the documents.</td></tr>
+    <tr><td>Test email missing</td><td>Check Spam/Promotions. New sending domains land there sometimes at first.</td></tr>
   </table>
 
-  <h2>Cheat Sheet</h2>
+  <h2>Quick Reference Card</h2>
   <table class="kv">
     <tr><td>Admin sign-in</td><td>peerfinancemanager.com/admin</td></tr>
     <tr><td>Member sign-in</td><td>peerfinancemanager.com/member</td></tr>
     <tr><td>Create a Cooperative</td><td>peerfinancemanager.com/register</td></tr>
-    <tr><td>Loans to apply for</td><td>Adaeze Okonkwo: exactly 300,000 (12 Months, guarantors Ngozi Eze + Emeka Balogun). Dotun Ogunleye: exactly 400,000 (18 Months, guarantors Ibrahim Danjuma + Segun Afolabi).</td></tr>
-    <tr><td>Document signatory</td><td>Chinedu Adebayo (set once under Forms &amp; Documents)</td></tr>
+    <tr><td>Public pages</td><td>/c/&lt;org-code&gt;/about, /bylaws, /apply</td></tr>
+    <tr><td>Key demo members</td><td>Adaeze Okonkwo and Dotun Ogunleye (low balances: guarantors needed)</td></tr>
+    <tr><td>Demo loan amounts</td><td>exactly 300,000 (Adaeze, 12 Months) and 400,000 (Dotun, 18 Months)</td></tr>
+    <tr><td>Guarantors to name</td><td>Adaeze: Ngozi Eze, Emeka Balogun. Dotun: Ibrahim Danjuma, Segun Afolabi.</td></tr>
+    <tr><td>Document signatory</td><td>Chinedu Adebayo (set in Forms &amp; Documents)</td></tr>
   </table>
 
-  <p class="subtle" style="margin-top:28px">Everything in the files is made up and touches no real Cooperative. To start over, delete the Cooperative in Platform Administration and repeat from step 2.</p>
+  <p class="subtle" style="margin-top:28px">All data in the files is made up. Nothing here touches a real Cooperative. To reset and start over, delete the Cooperative from Platform Administration and repeat from Step 2.</p>
 </div>
 </body>
 </html>
