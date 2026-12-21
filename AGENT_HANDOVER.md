@@ -313,6 +313,13 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-21** - **Platform reset restricted to the designated admin email.**
+  createPlatformPasswordResetToken now only issues a token when the
+  submitted email matches the designated platform admin address
+  (PLATFORM_ADMIN_EMAIL env, else ydaramola@gmail.com); any other address,
+  including a second active platform_users row, returns null so the
+  endpoint's generic response still hides it. Verified: designated email
+  issues a token, second super_admin row / arbitrary / empty emails do not.
 - **2026-12-21** - **Platform admin forgot-password/reset-link flow.** The
   platform sign-in card (`/platform`) now has a "Forgot Password?" link that
   swaps the login form for an email-only "Send Reset Link" form (typed email
