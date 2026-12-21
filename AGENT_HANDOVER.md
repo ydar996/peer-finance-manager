@@ -168,6 +168,11 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   Net Available as free cash). Running balances recomputed and
   verified. Deploy via git push only.
 
+- **2026-12-21** - **Demo pack: December statement date fix.** Dotun's
+  400,000 disbursement in canary-demo-statement-december.csv moved from
+  22/12 to 21/12 so no demo transaction is dated in the future. Deploy
+  via git push only.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:
