@@ -147,6 +147,27 @@ Documentation is the handoff contract between sessions. If it is stale, the next
   login/error path calls it with probing:false which removes the class.
   Deploy via git push only.
 
+- **2026-12-15** - **Demo pack: full loan pipeline coverage.** The
+  canary demo now demonstrates the complete loan lifecycle:
+  (1) canary-demo-bank-statement.csv adds a third ledger loan
+  (Halima Sanni 200,000 bridge loan) with repayments that complete in
+  the December file -> a paid-off loan on screen;
+  (2) canary-demo-statement-december.csv adds Halima's final repayments
+  plus LOAN DISBURSEMENT TO OGUNLEYE DOTUN 400,000 for a second scripted
+  application;
+  (3) demo-canary/index.html: new Step 10e fills the per-org document
+  settings (Governing Law venue, Cooperative address/phone, Document
+  Signatory = Chinedu Adebayo) so issued agreements prefill like
+  Assurance's (master docs already clone verbatim from Assurance's
+  tenant via HOST_APP_PEER_FINANCE_MANAGER_STARTER_TENANT_ID); new
+  Step 10g scripts Dotun's 400,000 application at 18 Months (vs
+  Adaeze's 12) with guarantors Ibrahim Danjuma + Segun Afolabi;
+  Step 11 covers both auto-linked disbursements + Halima's paid flip;
+  new Step 11a walks the Encumbrance report (auto-recorded app-loan
+  pledges, Fill In for ledger loans, Still Encumbered vs Released,
+  Net Available as free cash). Running balances recomputed and
+  verified. Deploy via git push only.
+
 ## Changelog rule
 
 Append a dated bullet under **§ Changelog** in this file **as soon as the change is made**:

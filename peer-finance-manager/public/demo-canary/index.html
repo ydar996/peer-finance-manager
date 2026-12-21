@@ -35,13 +35,14 @@
 <body>
 <div class="page">
   <h1>Demo Cooperative: Complete Setup and Feature Walkthrough</h1>
-  <p class="subtle">This guide sets up a fake Nigerian Cooperative in Peer Finance Manager and walks you through every feature. It assumes you have never used the app. Follow the steps in order. Allow 45-60 minutes the first time. Everything is fictitious: names, emails, phones, account numbers.</p>
+  <p class="subtle">This guide sets up a fake Nigerian Cooperative in Peer Finance Manager and walks you through every feature. It assumes you have never used the app. Follow the steps in order. Allow 60-75 minutes the first time. Everything is fictitious: names, emails, phones, account numbers.</p>
 
   <div class="card">
     <h3 style="margin-top:0">What you will have when finished</h3>
     <ul>
       <li>A working Cooperative with 14 members, full account balances, and a reconciled bank ledger</li>
-      <li>3 loans on the books, including one you create end-to-end yourself (application, guarantors, e-signatures, disbursement)</li>
+      <li>5 loans covering every stage: one fully repaid, two mid-tenure ledger loans, and two you create end-to-end yourself at different tenures (application, guarantors, e-signatures, disbursement)</li>
+      <li>A live Encumbrance report showing pledges, releases, and each member's free balance</li>
       <li>Member portal logins so you can show the member's side</li>
     </ul>
   </div>
@@ -113,7 +114,7 @@
     <li>Confirm the import.</li>
   </ol>
   <div class="see"><b>You should see:</b> a success count of 14. Now click <span class="nav-hint">Members &amp; Accounts</span>: all 14 members are listed with zero balances (nothing has happened yet: that is correct).</div>
-  <div class="note"><strong>Names to remember for later:</strong> <b>Adaeze Okonkwo</b> (CAN-104, lowest balance, will need guarantors), <b>Emeka Balogun</b> (CAN-103, biggest saver), <b>Ngozi Eze</b> and <b>Funke Okafor</b>.</div>
+  <div class="note"><strong>Names to remember for later:</strong> <b>Adaeze Okonkwo</b> (CAN-104, lowest balance, will need guarantors), <b>Dotun Ogunleye</b> (CAN-113, second loan applicant), <b>Emeka Balogun</b> (CAN-103, biggest saver), <b>Ngozi Eze</b> and <b>Funke Okafor</b>.</div>
 
   <h2>Step 7: Give Every Member a Portal Login (One Click)</h2>
   <ol>
@@ -122,7 +123,7 @@
     <li>Click <strong>Download Credentials CSV</strong> and keep that file safe. It has every member's username and temporary password.</li>
   </ol>
   <div class="see"><b>You should see:</b> the Member Portal Accounts table fills with 14 rows.</div>
-  <div class="note"><strong>Find Adaeze Okonkwo's row in the CSV now</strong> and keep her username and temporary password handy: you will log in as her in Step 10. On first sign-in every member must set a new password, which is normal.</div>
+  <div class="note"><strong>Find Adaeze Okonkwo's and Dotun Ogunleye's rows in the CSV now</strong> and keep their usernames and temporary passwords handy: you will log in as each of them in Step 10. On first sign-in every member must set a new password, which is normal.</div>
 
   <h2>Step 8: Import the First Bank Statement</h2>
   <ol>
@@ -136,7 +137,7 @@
     <ul style="margin-top:6px">
       <li>14 opening contribution deposits matched to members automatically (Naira amounts up to 1,200,000 for Emeka Balogun)</li>
       <li>3 entrance/membership fees</li>
-      <li><strong>2 loans opened</strong>: Emeka Balogun 800,000 and Funke Okafor 250,000, each with 2 repayments</li>
+      <li><strong>3 loans opened</strong>: Emeka Balogun 800,000, Funke Okafor 250,000, and Halima Sanni 200,000 (hers finishes repaying in December), each with repayments already arriving</li>
       <li>Expenses (stamp duty, SMS charge, audit fee), bank interest and dividend income, and a 500,000 fixed-deposit investment</li>
     </ul>
   </div>
@@ -146,7 +147,7 @@
   <ul>
     <li><span class="nav-hint">Cooperative Books</span>: dashboard cards now show total contributions, loans outstanding, expenses, and investments. Bank Reconcile Status should read <strong>Reconciled</strong>.</li>
     <li><span class="nav-hint">Members &amp; Accounts</span>: every member shows a Contributions balance. Click a name (try Emeka Balogun) to open their full account: deposits, the 800,000 loan, repayments.</li>
-    <li><span class="nav-hint">Loans</span>: two loans on the books. Open one to see the repayment schedule and balances.</li>
+    <li><span class="nav-hint">Loans</span>: three loans on the books at different stages of repayment. Open one to see the repayment schedule and balances.</li>
     <li><span class="nav-hint">Status Report</span>: generate the monthly report to see the summary view members would receive.</li>
     <li><span class="nav-hint">Record</span>: this is where day-to-day manual entries live (deposits, withdrawals, new member registration, expenses, loan entries). Try recording a small manual deposit for any member to see it appear instantly.</li>
   </ul>
@@ -175,25 +176,51 @@
   <ol>
     <li>Log back in as the admin (close the incognito window or sign out/sign in).</li>
     <li>Open <span class="nav-hint">Loans</span>. Adaeze's application is at the top of the pending list. Open it.</li>
-    <li>Review the terms and send/approve them. The member then accepts the terms on her side (log in as Adaeze again: a <strong>Loan Terms to Review</strong> card appears on My Account: open it and accept).</li>
+    <li>Review the terms and send/approve them. Leave the repayment term at <strong>12 Months</strong> (you will offer a different tenure on the next application). The member then accepts the terms on her side (log in as Adaeze again: a <strong>Loan Terms to Review</strong> card appears on My Account: open it and accept).</li>
     <li>Back as admin, approve the application. The <strong>Agreements</strong> column for that loan now shows the signing pipeline.</li>
   </ol>
-  <h3>10e. Run the signing pipeline</h3>
+  <h3>10e. Set up document details (one time, 2 minutes)</h3>
+  <p>Issued agreements prefill the Cooperative's details from these settings, so they come out looking like a finished contract, not a blank form.</p>
+  <ol>
+    <li>Click <span class="nav-hint">Forms &amp; Documents</span> and scroll to <strong>Form &amp; Document Ids</strong>. The form and document ids are already filled in: they were auto-provisioned when the Cooperative was created.</li>
+    <li>Fill in: <strong>Governing Law County</strong> <code>Lagos</code>, <strong>Governing Law State</strong> <code>Lagos</code>, <strong>Cooperative Address Line 1</strong> <code>14 Marina Road</code>, <strong>Cooperative City</strong> <code>Lagos</code>, <strong>Cooperative State</strong> <code>LA</code>, <strong>Cooperative Zip</strong> <code>101241</code>, <strong>Cooperative Phone</strong> <code>+234 700 442 9000</code>.</li>
+    <li>Under <strong>Document Signatory</strong>, pick <strong>Chinedu Adebayo</strong> (the founding member: he countersigns every loan document on behalf of the Cooperative).</li>
+    <li>Click <strong>Save Form &amp; Document Ids</strong>.</li>
+  </ol>
+  <h3>10f. Run the signing pipeline</h3>
   <ol>
     <li>On the Loans row, open the <strong>Agreements</strong> view and click <strong>Issue All Agreement Documents</strong>.</li>
     <li>The panel shows a checklist: the <strong>Personal Loan Agreement</strong> (needs signatures from Adaeze + a Cooperative representative) plus <strong>one Personal Loan Guaranty per guarantor</strong> (each guarantor + the representative).</li>
-    <li>Each signer has their own <strong>Sign</strong> link. Open each link, complete the signature in the embedded document. You are signing on everyone's behalf for the demo: that is fine, each link is its own signer.</li>
+    <li>Open any <strong>Sign</strong> link and look at the document first: it is the real agreement, prefilled with names, amounts, the Cooperative's address, and the repayment schedule. Each signer has their own <strong>Sign</strong> link: open each and complete the signature. You are signing on everyone's behalf for the demo: that is fine, each link is its own signer.</li>
     <li>As documents complete, the checklist ticks them off. When every signature is in, the stage reads <strong>Ready for Disbursement</strong>. The app will not let an unsigned loan disburse: this is the control that keeps the books honest.</li>
   </ol>
+  <h3>10g. A second application, a different tenure</h3>
+  <p>Run the same flow once more, faster this time, to show loans at different terms sitting side by side.</p>
+  <ol>
+    <li>Log in as <strong>Dotun Ogunleye</strong> (credentials CSV from Step 7, set a new password on first sign-in) and apply for <strong>exactly 400,000</strong> with a purpose like "delivery van". His contributions are about 180,000, so the form asks for guarantors again: name <strong>Ibrahim Danjuma</strong> and <strong>Segun Afolabi</strong>.</li>
+    <li>As admin, open his application in <span class="nav-hint">Loans</span> and send the terms with the repayment term set to <strong>18 Months</strong> (different from Adaeze's 12).</li>
+    <li>Log in as Dotun, accept the terms, then approve as admin and click <strong>Issue All Agreement Documents</strong> on his loan. Sign every link like before: his guarantors each get a Personal Loan Guaranty.</li>
+    <li>You now have two signed applications ready to disburse at two different tenures.</li>
+  </ol>
 
-  <h2>Step 11: Disburse the Loan and Do the Monthly Top-Up</h2>
+  <h2>Step 11: Disburse the Loans and Do the Monthly Top-Up</h2>
   <ol>
     <li>As admin, go to <span class="nav-hint">Import</span> then <strong>Import New Bank Activity</strong> again.</li>
     <li>Choose Main Operations Account, upload <code>canary-demo-statement-december.csv</code>, Preview, then <strong>Add New Transactions</strong>.</li>
-    <li>One of the rows is <code>LOAN DISBURSEMENT TO OKONKWO ADAEZE</code> for 300,000: because her loan is approved and fully signed for exactly 300,000, the import <strong>auto-links it to her loan</strong> and opens her loan account. Check the Loans tab: three loans now.</li>
+    <li>Two rows are loan disbursements: <code>LOAN DISBURSEMENT TO OKONKWO ADAEZE</code> for 300,000 and <code>LOAN DISBURSEMENT TO OGUNLEYE DOTUN</code> for 400,000. Because each loan is approved and fully signed for exactly those amounts, the import <strong>auto-links each to its application</strong> and opens the loan accounts. Check the Loans tab: five loans now, at five different stages.</li>
+    <li>Halima Sanni's two December repayments finish her loan: her row now reads <strong>Paid</strong> with Outstanding 0.00. That is the whole lifecycle on one screen: paid, mid-tenure, and just-disbursed.</li>
     <li>Log in as Adaeze once more: her Loan Outstanding shows the new loan and her signing status.</li>
   </ol>
   <div class="note"><strong>Great demo trick:</strong> upload the October-November file a second time. Every row shows <strong>Skipped</strong>: the app never double-counts an imported bank line.</div>
+
+  <h3>11a. The Encumbrance Report: pledges, releases, and free cash</h3>
+  <p>This is how the Cooperative tracks whose savings back which loan, and how much cash is actually free to lend or withdraw.</p>
+  <ol>
+    <li>Open <span class="nav-hint">Encumbrance</span> in the sidebar. Adaeze's and Dotun's loans already show pledge rows: they were <strong>recorded automatically at disbursement</strong> from the guarantors named on each application (borrower first, then each guarantor).</li>
+    <li>The three ledger loans show <strong>pledges not recorded</strong>: they came from bank statements, so the app does not guess. Record them to see the mechanics: click <strong>Fill In</strong> on Emeka Balogun's borrower row, enter <code>800000</code>, save. Fill In Funke Okafor's borrower row with <code>250000</code>, then open the <strong>Record a Pledge</strong> panel at the top and add <strong>Kunle Salami</strong> as a guarantor on her loan with <code>250000</code>. Finally Fill In Halima Sanni's borrower row with <code>200000</code>.</li>
+    <li>Read the columns: <strong>Pledged</strong> is what a member committed, <strong>Still Encumbered</strong> is what is still locked, <strong>Released</strong> is what repayments have freed. Halima's paid loan shows her pledge fully Released: obligations unwind as repayments arrive, guarantor portions first, the borrower's last.</li>
+    <li><strong>Net Available</strong> is the free-cash number: contributions minus encumbered pledges. That is what each member can still pledge to new loans or withdraw, which is exactly the visibility an admin needs before approving the next application.</li>
+  </ol>
 
   <h2>Step 12: The Rest of the App, Scripted</h2>
   <p>Each part below tells you exactly what to click and gives you the exact text to type or paste, so nothing is left to improvise.</p>
@@ -309,7 +336,8 @@ The Executive Committee</div>
     <tr><td>Cannot find a member in a search box</td><td>Check Members &amp; Accounts that the import ran. Search by first OR last name.</td></tr>
     <tr><td>Member sign-in fails</td><td>All three boxes must be right: Organization Code, username (or email), password. Copy them from the credentials CSV. Temporary passwords are replaced by the new password you set on first sign-in.</td></tr>
     <tr><td>Loan signing links not showing</td><td>Open the loan's Agreements view after approving. If docs did not auto-issue, click <strong>Issue All Agreement Documents</strong>.</td></tr>
-    <tr><td>Adaeze's disbursement did not link to her loan</td><td>It matches by exact amount: it must be approved and fully signed for 300,000. Otherwise the row imports as a normal entry and the loan stays pending.</td></tr>
+    <tr><td>Adaeze's or Dotun's disbursement did not link to their loan</td><td>It matches by exact amount: the application must be approved and fully signed for the same figure (300,000 for Adaeze, 400,000 for Dotun). Otherwise the row imports as a normal entry and the loan stays pending.</td></tr>
+    <tr><td>Issued document shows blank lender or venue fields</td><td>Fill in the document details once in Forms &amp; Documents, Form &amp; Document Ids (Step 10e), then re-issue the documents.</td></tr>
     <tr><td>Test email missing</td><td>Check Spam/Promotions. New sending domains land there sometimes at first.</td></tr>
   </table>
 
@@ -319,9 +347,10 @@ The Executive Committee</div>
     <tr><td>Member sign-in</td><td>peerfinancemanager.com/member</td></tr>
     <tr><td>Create a Cooperative</td><td>peerfinancemanager.com/register</td></tr>
     <tr><td>Public pages</td><td>/c/&lt;org-code&gt;/about, /bylaws, /apply</td></tr>
-    <tr><td>Key demo member</td><td>Adaeze Okonkwo (lowest balance: guarantors needed)</td></tr>
-    <tr><td>Demo loan amount</td><td>exactly 300,000</td></tr>
-    <tr><td>Guarantors to name</td><td>Ngozi Eze, Emeka Balogun</td></tr>
+    <tr><td>Key demo members</td><td>Adaeze Okonkwo and Dotun Ogunleye (low balances: guarantors needed)</td></tr>
+    <tr><td>Demo loan amounts</td><td>exactly 300,000 (Adaeze, 12 Months) and 400,000 (Dotun, 18 Months)</td></tr>
+    <tr><td>Guarantors to name</td><td>Adaeze: Ngozi Eze, Emeka Balogun. Dotun: Ibrahim Danjuma, Segun Afolabi.</td></tr>
+    <tr><td>Document signatory</td><td>Chinedu Adebayo (set in Forms &amp; Documents)</td></tr>
   </table>
 
   <p class="subtle" style="margin-top:28px">All data in the files is made up. Nothing here touches a real Cooperative. To reset and start over, delete the Cooperative from Platform Administration and repeat from Step 2.</p>
