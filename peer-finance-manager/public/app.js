@@ -1517,15 +1517,28 @@ let myAccountAccordionBound = false;
 
 function bindMyAccountAccordions() {
   if (myAccountAccordionBound) return;
-  const panels = document.querySelectorAll(".my-account-panel");
-  if (!panels.length) return;
+  const cards = document.querySelectorAll(".my-account-panel[data-myaccount-panel]");
+  if (!cards.length) return;
   myAccountAccordionBound = true;
-  panels.forEach((panel) => {
-    panel.addEventListener("toggle", () => {
-      if (!panel.open) return;
-      panels.forEach((other) => {
-        if (other !== panel) other.open = false;
+  const detail = $("#myAccountDetail");
+  cards.forEach((card) => {
+    card.addEventListener("click", () => {
+      const panel = card.dataset.myaccountPanel ? $(`#${card.dataset.myaccountPanel}`) : null;
+      if (!panel || !detail) return;
+      const willOpen = panel.classList.contains("hidden");
+      detail.querySelectorAll(".my-account-detail-panel").forEach((p) => p.classList.add("hidden"));
+      cards.forEach((c) => {
+        c.classList.remove("selected");
+        c.setAttribute("aria-expanded", "false");
       });
+      if (willOpen) {
+        panel.classList.remove("hidden");
+        detail.classList.remove("hidden");
+        card.classList.add("selected");
+        card.setAttribute("aria-expanded", "true");
+      } else {
+        detail.classList.add("hidden");
+      }
     });
   });
 }
@@ -1558,7 +1571,7 @@ async function loadMyAccount() {
     if (depositBalanceSummary) depositBalanceSummary.textContent = fmt.format(data.depositBalance || 0);
     if (loanBalanceSummary) loanBalanceSummary.textContent = fmt.format(data.loanSummary?.outstanding || 0);
 
-    const sharePanel = $("#myShareCapitalPanel");
+    const sharePanel = $("#myShareCapitalCard");
     if (sharePanel) {
       sharePanel.classList.toggle("hidden", !data.shareCapitalEnabled);
       if (data.shareCapitalEnabled) {

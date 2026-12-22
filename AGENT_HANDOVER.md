@@ -313,6 +313,23 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-22** - **Member balance cards: expanded card no longer leaves a
+  stray sibling floating above it.** The details-in-a-grid layout (open
+  card spanning 1/-1) dropped the open card's summary out of the top row,
+  so a collapsed card appeared to float/overlap above the open panel.
+  Reworked to the admin member-detail pattern: the three balance summaries
+  are now plain toggle buttons in a fixed card row, and the history opens
+  in a shared full-width detail band (#myAccountDetail) below the row.
+  Only one panel visible at a time; clicking the same card again collapses
+  it; the selected card gets a green outline (aria-expanded updated).
+  Element id changes for JS bindings: the share-capital card is now
+  #myShareCapitalCard (toggled by shareCapitalEnabled) and its detail panel
+  is #myShareCapitalDetail; deposit detail is #myDepositDetail; loan
+  detail keeps #myLoanPanel. Styles: cards keep their type tints
+  (loan/share/deposit), detail panel gets matching tint + border; card row
+  is the same responsive grid (auto-fit minmax 170px, single column
+  <=480px). bindMyAccountAccordions rewritten for click toggling (was
+  details 'toggle' events).
 - **2026-12-22** - **Cooperative Books: card amounts no longer overflow.**
   Large balances (e.g. N18,813,683.00, N67,071,975.25) spilled out of
   .book-card boundaries at the fixed 22px font. .book-card is now a CSS
