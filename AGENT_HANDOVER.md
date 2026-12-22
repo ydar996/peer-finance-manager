@@ -313,6 +313,19 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-22** - **Member portal: balance cards moved to the top, side by
+  side.** On the member My Account tab, the Loan Outstanding, Share
+  Capital Balance (when enabled), and Contributions Account Balance cards
+  now render first - above the profile card and the Unread Messages entry,
+  matching the admin portal's "balances first" presentation. Layout changed
+  from a vertical stack to a responsive grid
+  (repeat(auto-fit, minmax(170px, 1fr))) so the cards sit side by side on
+  desktop and wrap on narrow screens; at <=480px they fall back to a single
+  column for phones. An expanded card spans the full row
+  (.my-account-panel[open] { grid-column: 1 / -1 }) so its history table has
+  room; the existing one-open-at-a-time accordion is unchanged. History
+  stays collapsed by default (details render without open; nothing
+  auto-opens them). index.html + styles.css only, no JS changes.
 - **2026-12-21** - **Platform reset restricted to the designated admin email.**
   createPlatformPasswordResetToken now only issues a token when the
   submitted email matches the designated platform admin address

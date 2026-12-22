@@ -1385,10 +1385,18 @@ body.cooperative-report-viewer-open {
 }
 .empty-pane { color: #94a3b8; padding: 40px 20px; text-align: center; }
 .my-account-sections {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
   margin: 16px 0;
+}
+.my-account-panel[open] {
+  grid-column: 1 / -1;
+}
+@media (max-width: 480px) {
+  .my-account-sections {
+    grid-template-columns: 1fr;
+  }
 }
 .my-account-panel.deposit {
   background: #f0fdf4;
