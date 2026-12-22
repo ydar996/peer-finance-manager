@@ -2823,23 +2823,27 @@
           <a href="#" class="public-apply-link hidden">Apply for Membership</a>
         </p>
         <div class="my-account-sections">
-          <details class="my-account-panel profile-disclosure loan loans-col" id="myLoanPanel">
-            <summary class="my-account-panel-summary">
+          <div class="my-account-cards">
+            <button type="button" class="my-account-panel loan loans-col" data-myaccount-panel="myLoanPanel" aria-expanded="false">
               <span class="my-account-panel-title">Loan Outstanding</span>
               <span class="my-account-panel-balance money" id="myLoanBalanceSummary">:</span>
-            </summary>
-            <div class="profile-disclosure-body">
+            </button>
+            <button type="button" class="my-account-panel share hidden" id="myShareCapitalCard" data-myaccount-panel="myShareCapitalDetail" aria-expanded="false">
+              <span class="my-account-panel-title">Share Capital Balance</span>
+              <span class="my-account-panel-balance money" id="myShareCapitalBalanceSummary">:</span>
+            </button>
+            <button type="button" class="my-account-panel deposit" data-myaccount-panel="myDepositDetail" aria-expanded="false">
+              <span class="my-account-panel-title">Contributions Account Balance</span>
+              <span class="my-account-panel-balance money" id="myDepositBalanceSummary">:</span>
+            </button>
+          </div>
+          <div id="myAccountDetail" class="my-account-detail hidden">
+            <div class="my-account-detail-panel loan hidden" id="myLoanPanel">
               <h3>Loan Accounts</h3>
               <p class="hint">Download Repayment Plan (PDF) and Download Repayment Plan (Excel) Are on Each Open Loan.</p>
               <div id="myLoanLots"></div>
             </div>
-          </details>
-          <details class="my-account-panel profile-disclosure share hidden" id="myShareCapitalPanel">
-            <summary class="my-account-panel-summary">
-              <span class="my-account-panel-title">Share Capital Balance</span>
-              <span class="my-account-panel-balance money" id="myShareCapitalBalanceSummary">:</span>
-            </summary>
-            <div class="profile-disclosure-body">
+            <div class="my-account-detail-panel share hidden" id="myShareCapitalDetail">
               <h3>Share Capital Account</h3>
               <div class="table-wrap compact">
                 <table class="member-tx-table">
@@ -2852,13 +2856,7 @@
                 </table>
               </div>
             </div>
-          </details>
-          <details class="my-account-panel profile-disclosure deposit" id="myDepositPanel">
-            <summary class="my-account-panel-summary">
-              <span class="my-account-panel-title">Contributions Account Balance</span>
-              <span class="my-account-panel-balance money" id="myDepositBalanceSummary">:</span>
-            </summary>
-            <div class="profile-disclosure-body">
+            <div class="my-account-detail-panel deposit hidden" id="myDepositDetail">
               <div class="panel-head">
                 <h3>Contributions Account</h3>
                 <div class="panel-head-actions">
@@ -2877,7 +2875,7 @@
                 </table>
               </div>
             </div>
-          </details>
+          </div>
         </div>
         <div id="myProfileSection" class="card my-profile-card hidden"></div>
         <div class="messages-entry-card" id="myMessagesEntry">

@@ -1392,18 +1392,31 @@ body.cooperative-report-viewer-open {
 }
 .empty-pane { color: #94a3b8; padding: 40px 20px; text-align: center; }
 .my-account-sections {
+  margin: 16px 0;
+}
+.my-account-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
-  margin: 16px 0;
-}
-.my-account-panel[open] {
-  grid-column: 1 / -1;
 }
 @media (max-width: 480px) {
-  .my-account-sections {
+  .my-account-cards {
     grid-template-columns: 1fr;
   }
+}
+.my-account-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
 }
 .my-account-panel.deposit {
   background: #f0fdf4;
@@ -1417,14 +1430,29 @@ body.cooperative-report-viewer-open {
   background: #eef2ff;
   border-color: #a5b4fc;
 }
-.my-account-panel-summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  cursor: pointer;
-  list-style: none;
+.my-account-panel.selected {
+  box-shadow: 0 0 0 2px #1e7a4e;
+}
+.my-account-detail {
+  margin-top: 12px;
+}
+.my-account-detail-panel {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  background: #fff;
+}
+.my-account-detail-panel.deposit {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.my-account-detail-panel.loan {
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+.my-account-detail-panel.share {
+  background: #eef2ff;
+  border-color: #a5b4fc;
 }
 .my-account-panel-title {
   font-size: 14px;
@@ -1436,7 +1464,7 @@ body.cooperative-report-viewer-open {
   font-weight: 700;
   color: #0f172a;
 }
-.my-account-panel .profile-disclosure-body h3 {
+.my-account-detail-panel h3 {
   margin: 0 0 12px;
   font-size: 1rem;
 }
