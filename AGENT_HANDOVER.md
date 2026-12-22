@@ -313,6 +313,16 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-22** - **Cooperative Books: card amounts no longer overflow.**
+  Large balances (e.g. N18,813,683.00, N67,071,975.25) spilled out of
+  .book-card boundaries at the fixed 22px font. .book-card is now a CSS
+  container (container-type: inline-size) and .book-amount scales with
+  card width: font-size clamp(0.7rem, 8cqw, 1.375rem) plus
+  white-space: nowrap, so amounts shrink to fit instead of overflowing or
+  breaking mid-number. Covers every card on Cooperative Books and the
+  dashboard summary cards (all render via bookCardHtml/dashboardCardHtml
+  inside .book-card). Browsers without container-query support keep the
+  previous 22px fallback. styles.css only.
 - **2026-12-22** - **Member portal: balance cards moved to the top, side by
   side.** On the member My Account tab, the Loan Outstanding, Share
   Capital Balance (when enabled), and Contributions Account Balance cards
