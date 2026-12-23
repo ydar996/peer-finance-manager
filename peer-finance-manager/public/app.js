@@ -6729,11 +6729,14 @@ async function loadEmailSendAudit() {
 
 // Plain left-click on "View Message" opens the notice in place (no new
 // tab, no app reboot, no login probe). Ctrl/middle-click still opens the
-// standalone URL in a new tab for sharing or printing.
-$("#emailSendAuditBody")?.addEventListener("click", (e) => {
+// standalone URL in a new tab for sharing or printing. Delegated at the
+// document level: covers both the Email Notices folder (#messagesEmailAuditBody)
+// and the send audit panel (#emailSendAuditBody).
+document.addEventListener("click", (e) => {
   const link = e.target.closest("a[href*='emailNotice=']");
   if (!link) return;
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (currentUser?.role !== "admin") return;
   e.preventDefault();
   try {
     window.history.pushState({}, "", link.href);
