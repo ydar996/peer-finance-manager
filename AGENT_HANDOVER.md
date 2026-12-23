@@ -313,6 +313,19 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-22** - **Book amounts: per-card shrink-to-fit instead of uniform
+  cqw scaling.** The cqw clamp scaled every amount down together, so short
+  numbers also looked small (~20-24px) - Owner wants the full 30px look.
+  Replaced with fitBookAmounts() in app.js: every .book-amount renders at
+  the designed size (30px theme / 22px fallback), then only the amounts
+  that actually overflow their card shrink in 0.5px steps (floor 11px)
+  until scrollWidth fits clientWidth. Runs after loadBooks renders the
+  grid, on debounced window resize while the books panel is active, and on
+  document.fonts.ready (display font swaps can change glyph widths).
+  .book-card container-type removed (cqw no longer used there); the
+  my-account-panel container + 9cqw balance remains for member cards.
+  .books-grid stays at 280px minimum. Result: short amounts keep 30px,
+  only genuinely-long ones shrink - never a spill, never a broken number.
 - **2026-12-22** - **Book cards: wider minimum so amounts stay large.** At
   240px minimum columns the 8.5cqw clamp rendered amounts ~20px - safe but
   small; Owner preferred the bigger look. .books-grid minimum is now 280px

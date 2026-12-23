@@ -833,7 +833,6 @@ tr.enc-missing td { color: #6b7280; font-style: italic; }
   width: 100%;
   font: inherit;
   color: inherit;
-  container-type: inline-size;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .book-card:hover {
@@ -1254,7 +1253,6 @@ body.cooperative-report-viewer-open {
 .book-label { font-size: 12px; color: #64748b; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
 .book-amount {
   font-size: 22px;
-  font-size: clamp(0.7rem, 8cqw, 1.375rem);
   font-weight: 700;
   margin: 0;
   white-space: nowrap;
