@@ -313,6 +313,15 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-23** - **Email-notice click fix, take 2: covered the actual
+  list.** The first fix delegated on #emailSendAuditBody, but the list the
+  Owner means (Messages > Email Notices folder) renders into
+  #messagesEmailAuditBody via loadMessagesEmailNotices - a second,
+  separate View Message table (app.js ~14347) the handler never saw.
+  Moved the delegated click listener to document level so every
+  a[href*=emailNotice=] link opens in place regardless of which table
+  generated it; also gates on currentUser?.role === "admin" BEFORE
+  preventDefault so non-admin contexts keep normal link navigation.
 - **2026-12-23** - **Email notices open in place - no more login-page
   flash.** "View Message" in the email send audit opened
   /admin?emailNotice=<id> in a NEW tab, which rebooted the whole SPA and
