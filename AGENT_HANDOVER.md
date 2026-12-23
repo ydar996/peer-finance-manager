@@ -313,6 +313,13 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-22** - **Book cards: wider minimum so amounts stay large.** At
+  240px minimum columns the 8.5cqw clamp rendered amounts ~20px - safe but
+  small; Owner preferred the bigger look. .books-grid minimum is now 280px
+  (theme.css and styles.css fallback), so typical desktop layouts get
+  3-4 columns and the clamp lands at ~24-30px (cap 1.875rem) while still
+  scaling down before it can overflow. Math at 280px card/240px inner:
+  14-char amounts at 23.8px fit (183px), even 17-char fits (222px).
 - **2026-12-22** - **Book-card overflow fix actually lands: theme.css was
   overriding it.** theme.css loads after styles.css and redeclares
   .book-amount at a fixed 30px/800 weight, so the earlier

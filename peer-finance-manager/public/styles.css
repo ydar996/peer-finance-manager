@@ -820,8 +820,8 @@ tr.enc-missing td { color: #6b7280; font-style: italic; }
 .progress-text, .progress-member { font-size: 13px; color: #64748b; }
 .books-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
 }
 .book-card {
   background: #fff;
