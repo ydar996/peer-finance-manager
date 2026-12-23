@@ -313,6 +313,19 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-22** - **Book-card overflow fix actually lands: theme.css was
+  overriding it.** theme.css loads after styles.css and redeclares
+  .book-amount at a fixed 30px/800 weight, so the earlier
+  clamp(0.7rem, 8cqw, 1.375rem) in styles.css never applied - identical
+  specificity, later sheet wins. The authoritative rule in theme.css now
+  carries font-size: clamp(0.7rem, 8.5cqw, 1.875rem) + white-space: nowrap
+  (cqw resolves against .book-card's container-type: inline-size from
+  styles.css). 30px remains the no-container-query fallback. ALSO
+  pre-empted the same bug on the member My Account balance cards:
+  .my-account-panel is now a container and .my-account-panel-balance scales
+  via clamp(0.7rem, 9cqw, 1.25rem) + nowrap so long naira balances cannot
+  spill there either (.account-balance 30px in theme.css is a different
+  class, untouched).
 - **2026-12-22** - **Member balance cards: expanded card no longer leaves a
   stray sibling floating above it.** The details-in-a-grid layout (open
   card spanning 1/-1) dropped the open card's summary out of the top row,

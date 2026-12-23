@@ -1417,6 +1417,17 @@ body.cooperative-report-viewer-open {
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   background: #fff;
+  container-type: inline-size;
+}
+.my-account-panel-title {
+  min-width: 0;
+}
+.my-account-panel-balance {
+  font-size: 1.25rem;
+  font-size: clamp(0.7rem, 9cqw, 1.25rem);
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
 }
 .my-account-panel.deposit {
   background: #f0fdf4;
@@ -1458,11 +1469,6 @@ body.cooperative-report-viewer-open {
   font-size: 14px;
   color: #64748b;
   font-weight: 500;
-}
-.my-account-panel-balance {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #0f172a;
 }
 .my-account-detail-panel h3 {
   margin: 0 0 12px;

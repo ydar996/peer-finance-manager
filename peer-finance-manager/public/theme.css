@@ -948,9 +948,11 @@ td:last-child .btn {
   color: var(--pv-ink-900);
   font-family: var(--pv-font-display);
   font-size: 30px;
+  font-size: clamp(0.7rem, 8.5cqw, 1.875rem);
   font-weight: 800;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .book-note {
