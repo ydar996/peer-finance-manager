@@ -313,6 +313,22 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-23** - **Email notices open in place - no more login-page
+  flash.** "View Message" in the email send audit opened
+  /admin?emailNotice=<id> in a NEW tab, which rebooted the whole SPA and
+  painted the admin login card during the session probe before showing
+  the notice. Plain left-clicks are now intercepted (delegated handler on
+  #emailSendAuditBody): the notice opens in place via
+  openEmailNoticeStandalone({inApp:true}) + history.pushState - instant,
+  no boot, no probe. Ctrl/middle-click still opens the standalone URL in
+  a new tab (shareable/printable view preserved). A "Back to Messages"
+  button on the notice panel exits standalone mode (removes the
+  email-notice-standalone class, drops the param via replaceState,
+  restores the Cooperative Manager title, switchTab("messages")). For
+  fresh-boot opens of the standalone URL (new tab, emailed link), the
+  boot no longer paints the login card while probing: a #bootSplash
+  branded screen ("Opening Your Message…") shows instead; login only
+  appears if the session is actually expired.
 - **2026-12-22** - **Book amounts: per-card shrink-to-fit instead of uniform
   cqw scaling.** The cqw clamp scaled every amount down together, so short
   numbers also looked small (~20-24px) - Owner wants the full 30px look.

@@ -660,6 +660,7 @@ function hideAllScreens() {
   $("#appShell")?.classList.add("hidden");
   $("#platformShell")?.classList.add("hidden");
   $("#publicShell")?.classList.add("hidden");
+  $("#bootSplash")?.classList.add("hidden");
 }
 
 function showLoginForPortal(portal = getPortalFromPath(), message = "", { probing = false } = {}) {
@@ -6532,7 +6533,7 @@ function statusLabelForDelivery(status) {
   return status || ":";
 }
 
-async function openEmailNoticeStandalone() {
+async function openEmailNoticeStandalone({ inApp = false } = {}) {
   const batchId = getEmailNoticeIdFromUrl();
   if (!batchId || currentUser?.role !== "admin") return false;
   document.body.classList.add("email-notice-standalone");
@@ -6542,6 +6543,12 @@ async function openEmailNoticeStandalone() {
   $("#panel-email-notice")?.classList.add("active");
   const appTitle = $("#appTitle");
   if (appTitle) appTitle.textContent = "Email Notice";
+  const hintEl = $("#emailNoticeHint");
+  if (hintEl) {
+    hintEl.textContent = inApp
+      ? "Back to Messages Returns to the Send Audit."
+      : "You Can Close This Tab When You Are Done Reading.";
+  }
   await loadEmailNoticeStandalone(batchId);
   return true;
 }
@@ -6719,6 +6726,32 @@ async function loadEmailSendAudit() {
     }
   }
 }
+
+// Plain left-click on "View Message" opens the notice in place (no new
+// tab, no app reboot, no login probe). Ctrl/middle-click still opens the
+// standalone URL in a new tab for sharing or printing.
+$("#emailSendAuditBody")?.addEventListener("click", (e) => {
+  const link = e.target.closest("a[href*='emailNotice=']");
+  if (!link) return;
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  try {
+    window.history.pushState({}, "", link.href);
+  } catch (_) {}
+  openEmailNoticeStandalone({ inApp: true });
+});
+
+$("#emailNoticeBack")?.addEventListener("click", () => {
+  document.body.classList.remove("email-notice-standalone");
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("emailNotice");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch (_) {}
+  const appTitle = $("#appTitle");
+  if (appTitle) appTitle.textContent = "Cooperative Manager";
+  switchTab("messages");
+});
 
 async function loadEmailSendAuditBatch(batchId) {
   const detail = $("#emailSendAuditDetail");
@@ -14700,7 +14733,11 @@ fillOrgSlugInputs();
 function bootApplication() {
   const portal = getPortalFromPath();
   if (!sessionToken && portal !== "register" && !isPublicPagePath()) {
-    showLoginForPortal(portal, "", { probing: true });
+    if (isEmailNoticeStandalone()) {
+      $("#bootSplash")?.classList.remove("hidden");
+    } else {
+      showLoginForPortal(portal, "", { probing: true });
+    }
   }
   try {
     initRecordSectionCollapseButtons();

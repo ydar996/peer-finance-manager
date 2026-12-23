@@ -349,6 +349,27 @@
       </div>
     </div>
 
+    <div id="bootSplash" class="login-screen hidden">
+      <div class="login-layout">
+      <aside class="login-brand-panel" aria-hidden="true">
+        <div class="login-brand-top">
+          <span class="pv-logo-tile"></span>
+          <p class="login-brand-wordmark">Peer Finance Manager</p>
+        </div>
+        <div class="login-brand-copy">
+          <p class="login-brand-heading">Email Notice</p>
+          <p class="login-brand-sub">Opening Your Message</p>
+        </div>
+      </aside>
+      <div class="login-card">
+        <p class="brand org-brand">Peer Finance Manager</p>
+        <span class="tag-outline">Email Notice</span>
+        <h1>Opening Your Message…</h1>
+        <p class="subtle org-subtitle">Confirming Your Session.</p>
+      </div>
+      </div>
+    </div>
+
     <div id="setPasswordScreen" class="login-screen hidden">
       <div class="login-layout">
       <aside class="login-brand-panel" aria-hidden="true">
@@ -587,8 +608,11 @@
       <section id="panel-email-notice" class="panel">
         <div class="panel-head">
           <h2 id="emailNoticeStandaloneTitle">Email Notice</h2>
+          <div class="panel-head-actions">
+            <button type="button" class="btn" id="emailNoticeBack">Back to Messages</button>
+          </div>
         </div>
-        <p class="hint">You Can Close This Tab When You Are Done Reading.</p>
+        <p class="hint" id="emailNoticeHint">You Can Close This Tab When You Are Done Reading.</p>
         <p id="emailNoticeStandaloneMeta" class="subtle"></p>
         <p id="emailNoticeStandaloneStatus" class="status"></p>
         <div id="emailNoticeStandaloneCopy" class="email-notice-copy"></div>
