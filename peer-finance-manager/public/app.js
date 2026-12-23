@@ -2280,6 +2280,31 @@ function bindBookCards() {
   });
 }
 
+// Renders every amount at the designed size, then shrinks only the ones
+// that actually overflow their card - so a short balance keeps the full
+// 30px while a long one gets just small enough to fit.
+function fitBookAmounts() {
+  $("#booksGrid")?.querySelectorAll(".book-amount").forEach((el) => {
+    el.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(el).fontSize) || 30;
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > 11) {
+      size -= 0.5;
+      el.style.fontSize = `${size}px`;
+    }
+  });
+}
+
+let bookAmountResizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(bookAmountResizeTimer);
+  bookAmountResizeTimer = setTimeout(() => {
+    if ($("#panel-books")?.classList.contains("active")) fitBookAmounts();
+  }, 150);
+});
+document.fonts?.ready.then(() => {
+  if ($("#panel-books")?.classList.contains("active")) fitBookAmounts();
+});
+
 async function loadBooks() {
   const requestId = ++booksRequestId;
   const grid = $("#booksGrid");
@@ -2447,6 +2472,7 @@ async function loadBooks() {
       }),
     ].join("");
     bindBookCards();
+    fitBookAmounts();
   } catch (err) {
     if (requestId !== booksRequestId) return;
     grid.innerHTML = `<p class="status err">${escapeHtml(err.message)}</p>`;
