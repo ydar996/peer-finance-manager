@@ -178,7 +178,20 @@ function getSession(token) {
 function portalAllowsUser(portal, user) {
   if (!portal || !user) return false;
   if (user.role === ROLES.ADMIN) return true;
-  if (portal === PORTALS.ADMIN) return user.role === ROLES.ADMIN;
+  if (portal === PORTALS.ADMIN) {
+    if (user.role === ROLES.ADMIN) return true;
+    // A member holding an active exco position with the dashboard grant may
+    // sign in on the admin portal for the dashboard-only view.
+    if (user.role === ROLES.MEMBER && user.memberId) {
+      try {
+        const { memberHasActiveExcoDashboardAccess } = require("./exco-service");
+        return memberHasActiveExcoDashboardAccess(user.memberId);
+      } catch (_) {
+        return false;
+      }
+    }
+    return false;
+  }
   if (portal === PORTALS.STAFF) return user.role === ROLES.STAFF;
   if (portal === PORTALS.MEMBER) return user.role === ROLES.MEMBER;
   return false;

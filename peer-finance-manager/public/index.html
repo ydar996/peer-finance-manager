@@ -542,7 +542,7 @@
       <nav class="tabs" id="mainTabs">
         <div class="nav-group" data-nav-group="finance">
           <p class="nav-group-label">Finance</p>
-        <button type="button" class="tab active" data-tab="books" data-roles="admin,staff">Cooperative Books</button>
+        <button type="button" class="tab active" data-tab="books" data-roles="admin,staff,exco">Cooperative Books</button>
         <button type="button" class="tab" data-tab="members" data-roles="admin,staff">Members &amp; Accounts</button>
         <button type="button" class="tab loans-col" data-tab="loans" data-roles="admin,staff">Loans</button>
         <button type="button" class="tab" data-tab="record" data-roles="admin">Record</button>
@@ -570,6 +570,7 @@
         <div class="nav-group" data-nav-group="administration">
           <p class="nav-group-label">Administration</p>
         <button type="button" class="tab" data-tab="subscription" data-roles="admin">Subscription</button>
+        <button type="button" class="tab" data-tab="exco" data-roles="admin,staff,exco">Executive Committee</button>
         <button type="button" class="tab" data-tab="users" data-roles="admin">Users</button>
         <button type="button" class="tab" data-tab="automated-messages" data-roles="admin">Automated Messages</button>
         <button type="button" class="tab" data-tab="security" data-roles="admin,staff">Security</button>
@@ -630,6 +631,92 @@
               <tr><td colspan="4" class="hint">Loading…</td></tr>
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section id="panel-exco" class="panel">
+        <div class="panel-head">
+          <h2>Executive Committee</h2>
+          <div class="panel-head-actions">
+            <button type="button" class="btn" id="refreshExco">Refresh</button>
+          </div>
+        </div>
+        <p class="hint">Assign Executive Roles to Members and Review the Committee at a Glance. Members Granted Dashboard Access Can Sign In on the Admin Portal to View Cooperative Books Only.</p>
+        <p id="excoStatus" class="status"></p>
+
+        <div id="excoOrganogram" class="exco-organogram"></div>
+
+        <div id="excoManageSection" class="exco-manage">
+          <h3 class="exco-section-title">Assign a Role</h3>
+          <form id="excoAssignForm" class="exco-assign-form">
+            <input type="hidden" id="excoEditingId" />
+            <div class="exco-form-grid">
+              <label>Member
+                <div class="member-picker" data-input-name="memberId" data-placeholder="Search Member">
+                  <input type="hidden" name="memberId" required />
+                  <input type="text" class="member-picker-input" placeholder="Search Member" autocomplete="off" spellcheck="false" />
+                  <ul class="member-picker-list hidden" role="listbox"></ul>
+                </div>
+              </label>
+              <label>Role Title
+                <input type="text" name="title" id="excoTitle" list="excoTitleSuggestions" placeholder="President" maxlength="80" required />
+                <datalist id="excoTitleSuggestions">
+                  <option value="President"></option>
+                  <option value="Vice President"></option>
+                  <option value="Secretary"></option>
+                  <option value="Assistant Secretary"></option>
+                  <option value="Treasurer"></option>
+                  <option value="Financial Secretary"></option>
+                  <option value="Public Relations Officer"></option>
+                  <option value="Ex-Officio"></option>
+                  <option value="Trustee"></option>
+                  <option value="Committee Member"></option>
+                </datalist>
+              </label>
+              <label>Appointed On
+                <input type="date" name="appointedOn" id="excoAppointedOn" required />
+              </label>
+              <label>Tenure
+                <select name="tenureYears" id="excoTenure">
+                  <option value="">Unlimited</option>
+                  <option value="1">1 Year</option>
+                  <option value="2">2 Years</option>
+                  <option value="3">3 Years</option>
+                  <option value="4">4 Years</option>
+                  <option value="5">5 Years</option>
+                </select>
+              </label>
+              <label class="exco-access-check">
+                <input type="checkbox" name="dashboardAccess" id="excoDashboardAccess" />
+                <span>Allow Cooperative Books Dashboard View</span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn primary" id="excoSubmitBtn">Add to Committee</button>
+              <button type="button" class="btn hidden" id="excoCancelEdit">Cancel Edit</button>
+            </div>
+          </form>
+
+          <h3 class="exco-section-title">Committee Positions</h3>
+          <div class="table-wrap compact">
+            <table class="member-tx-table exco-table">
+              <thead>
+                <tr>
+                  <th class="exco-order-col">Order</th>
+                  <th>Role</th>
+                  <th>Member</th>
+                  <th>Appointed</th>
+                  <th>Tenure</th>
+                  <th>Ends</th>
+                  <th>Dashboard Access</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="excoPositionsBody">
+                <tr><td colspan="8" class="hint">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 

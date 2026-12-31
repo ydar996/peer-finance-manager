@@ -642,10 +642,27 @@ async function refreshOrganizationPreview(slug) {
 function userMatchesPortal(user, portal) {
   if (!user) return false;
   if (user.role === "admin") return true;
-  if (portal === "admin") return user.role === "admin";
+  if (portal === "admin") {
+    // Exco members granted dashboard access sign in here for the
+    // dashboard-only view (flag comes from /api/auth/me).
+    return user.role === "admin" || (user.role === "member" && Boolean(user.excoDashboard));
+  }
   if (portal === "staff") return user.role === "staff";
   if (portal === "member") return user.role === "member";
   return false;
+}
+
+// Effective role for UI gating: a member on the admin portal with an active
+// exco dashboard grant behaves as "exco" (books dashboard + committee view).
+function effectiveRole() {
+  if (
+    currentUser?.role === "member" &&
+    currentUser.excoDashboard &&
+    getPortalFromPath() === "admin"
+  ) {
+    return "exco";
+  }
+  return currentUser?.role || "";
 }
 
 function hideAllScreens() {
@@ -739,6 +756,7 @@ function roleLabel(role) {
   if (role === "admin") return "Administrator";
   if (role === "staff") return "Staff (Read-Only)";
   if (role === "member") return "Member";
+  if (role === "exco") return "Executive Committee";
   return role;
 }
 
@@ -750,21 +768,26 @@ function sessionIdentityLabel(user) {
 }
 
 function applyRoleUi() {
-  const role = currentUser?.role || "";
+  const role = effectiveRole();
   document.querySelectorAll("#mainTabs .tab").forEach((tab) => {
     const roles = (tab.dataset.roles || "").split(",").map((r) => r.trim());
     tab.classList.toggle("hidden", !roles.includes(role));
   });
 
   let banner = $("#readonlyBanner");
-  if (role === "staff") {
+  if (role === "staff" || role === "exco") {
+    const text =
+      role === "staff"
+        ? "You Are Signed In With a Read-Only Staff Account. Contact the Administrator to Record Changes."
+        : "You Are Signed In as a Member of the Executive Committee With Dashboard-Only Access.";
     if (!banner) {
       banner = document.createElement("p");
       banner.id = "readonlyBanner";
       banner.className = "readonly-banner";
-      banner.textContent =
-        "You Are Signed In With a Read-Only Staff Account. Contact the Administrator to Record Changes.";
+      banner.textContent = text;
       $("#mainTabs")?.insertAdjacentElement("afterend", banner);
+    } else {
+      banner.textContent = text;
     }
   } else if (banner) {
     banner.remove();
@@ -776,7 +799,7 @@ function applyRoleUi() {
   }
   const sessionRole = $("#sessionRole");
   if (sessionRole && currentUser) {
-    const label = roleLabel(currentUser.role);
+    const label = roleLabel(role);
     sessionRole.textContent = label ? `${label}:` : "";
   }
 
@@ -785,7 +808,7 @@ function applyRoleUi() {
     /* Standalone email notice tab: skip the default workspace tab. */
   } else if (role === "member") {
     switchTab(requestedTab && tabAllowedForRole(requestedTab, role) ? requestedTab : "my-account");
-  } else if (role === "admin" || role === "staff") {
+  } else if (role === "admin" || role === "staff" || role === "exco") {
     switchTab(requestedTab && tabAllowedForRole(requestedTab, role) ? requestedTab : "books");
   }
 
@@ -1316,9 +1339,15 @@ async function bootstrapApp() {
     const ok = await restoreSession();
     if (!ok) return;
   }
-  const role = currentUser?.role;
+  const role = effectiveRole();
   if (role === "member") {
     loadMyAccount();
+    return;
+  }
+  if (role === "exco") {
+    // Exco members get the dashboard view only: books + committee organogram.
+    loadBooks();
+    loadExcoPanel();
     return;
   }
   if (role === "admin" && (await openEmailNoticeStandalone())) {
@@ -1830,6 +1859,7 @@ function switchTab(name, options = {}) {
   if (name === "my-account" && currentUser?.role === "member" && !sameTab) loadMyAccount();
   if (name === "member-messages" && currentUser?.role === "member" && !sameTab) loadMemberMessagesPanel();
   if (name === "messages" && currentUser?.role === "admin" && !sameTab) loadAdminMessagesPanel();
+  if (name === "exco" && !sameTab) loadExcoPanel();
   if (name === "import" && currentUser?.role === "admin" && !sameTab) loadBankImportPanel();
   if (name === "status-report" && !sameTab) loadMonthlyStatusReportPanel();
   if (name === "encumbrance" && currentUser?.role === "admin" && !sameTab) {
@@ -6754,6 +6784,238 @@ $("#emailNoticeBack")?.addEventListener("click", () => {
   const appTitle = $("#appTitle");
   if (appTitle) appTitle.textContent = "Cooperative Manager";
   switchTab("messages");
+});
+
+/* ---------------- Executive Committee ---------------- */
+
+let excoPositionsCache = [];
+
+function excoTenureLabel(position) {
+  if (!position.tenureYears) return "Unlimited";
+  return `${position.tenureYears} Year${position.tenureYears > 1 ? "s" : ""}`;
+}
+
+function excoEndsLabel(position) {
+  if (!position.endsOn) return "No End Date";
+  return `${position.active ? "Ends" : "Ended"} ${formatDate(position.endsOn)}`;
+}
+
+function renderExcoOrganogram(positions) {
+  const host = $("#excoOrganogram");
+  if (!host) return;
+  if (!positions.length) {
+    host.innerHTML = `<p class="hint">No Committee Positions Yet.</p>`;
+    return;
+  }
+  const card = (p, isTop) => `
+    <div class="exco-node${isTop ? " exco-node-top" : ""}${p.active ? "" : " exco-node-ended"}">
+      <p class="exco-node-title">${escapeHtml(p.title)}</p>
+      <p class="exco-node-name">${escapeHtml(p.memberName || "Unassigned")}</p>
+      <p class="exco-node-meta">${escapeHtml(excoEndsLabel(p))}</p>
+      ${p.dashboardAccess ? '<span class="exco-access-badge">Dashboard</span>' : ""}
+    </div>`;
+  const [head, ...rest] = positions;
+  host.innerHTML = `
+    <div class="exco-tree">
+      <div class="exco-tree-top">${card(head, true)}</div>
+      ${
+        rest.length
+          ? `<div class="exco-tree-connector" aria-hidden="true"></div>
+             <div class="exco-tree-row">${rest.map((p) => card(p, false)).join("")}</div>`
+          : ""
+      }
+    </div>`;
+}
+
+function renderExcoPositionsTable(positions) {
+  const body = $("#excoPositionsBody");
+  if (!body) return;
+  if (currentUser?.role !== "admin") {
+    body.innerHTML = "";
+    return;
+  }
+  if (!positions.length) {
+    body.innerHTML = `<tr><td colspan="8" class="hint">No Positions Assigned Yet.</td></tr>`;
+    return;
+  }
+  body.innerHTML = positions
+    .map(
+      (p, i) => `<tr${p.active ? "" : ' class="exco-ended"'}>
+      <td class="exco-order-col">
+        <button type="button" class="btn btn-ghost exco-move" data-dir="up" data-id="${p.id}" ${i === 0 ? "disabled" : ""} aria-label="Move Up">&#8593;</button>
+        <button type="button" class="btn btn-ghost exco-move" data-dir="down" data-id="${p.id}" ${i === positions.length - 1 ? "disabled" : ""} aria-label="Move Down">&#8595;</button>
+      </td>
+      <td>${escapeHtml(p.title)}</td>
+      <td>${escapeHtml(p.memberName)}</td>
+      <td>${escapeHtml(formatDate(p.appointedOn))}</td>
+      <td>${escapeHtml(excoTenureLabel(p))}</td>
+      <td>${escapeHtml(excoEndsLabel(p))}</td>
+      <td>${p.dashboardAccess ? "Books View" : "None"}</td>
+      <td class="exco-actions">
+        <button type="button" class="btn btn-ghost exco-edit" data-id="${p.id}">Edit</button>
+        <button type="button" class="btn btn-ghost exco-remove" data-id="${p.id}">Remove</button>
+      </td>
+    </tr>`
+    )
+    .join("");
+}
+
+function excoFormPicker() {
+  const form = $("#excoAssignForm");
+  let found = null;
+  memberPickerInstances.forEach((picker) => {
+    if (form?.contains(picker.root)) found = picker;
+  });
+  return found;
+}
+
+function resetExcoForm() {
+  const form = $("#excoAssignForm");
+  if (!form) return;
+  const picker = excoFormPicker();
+  picker?.clearSelection();
+  form.reset();
+  if (picker) picker.input.value = "";
+  $("#excoEditingId").value = "";
+  $("#excoAppointedOn").value = new Date().toISOString().slice(0, 10);
+  $("#excoSubmitBtn").textContent = "Add to Committee";
+  $("#excoCancelEdit")?.classList.add("hidden");
+}
+
+function startExcoEdit(position) {
+  const form = $("#excoAssignForm");
+  if (!form) return;
+  $("#excoEditingId").value = String(position.id);
+  const picker = excoFormPicker();
+  picker?.selectMember({ id: position.memberId, display_name: position.memberName });
+  $("#excoTitle").value = position.title;
+  form.appointedOn.value = position.appointedOn;
+  form.tenureYears.value = position.tenureYears ?? "";
+  form.dashboardAccess.checked = Boolean(position.dashboardAccess);
+  $("#excoSubmitBtn").textContent = "Update Position";
+  $("#excoCancelEdit")?.classList.remove("hidden");
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function loadExcoPanel() {
+  const organogram = $("#excoOrganogram");
+  const statusEl = $("#excoStatus");
+  const manage = $("#excoManageSection");
+  if (manage) manage.classList.toggle("hidden", currentUser?.role !== "admin");
+  if (!organogram) return;
+  try {
+    if (statusEl) {
+      statusEl.textContent = "Loading Committee…";
+      statusEl.className = "status";
+    }
+    const res = await fetch("/api/exco");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to load committee");
+    excoPositionsCache = data.positions || [];
+    renderExcoOrganogram(excoPositionsCache);
+    renderExcoPositionsTable(excoPositionsCache);
+    if (statusEl) {
+      statusEl.textContent = "";
+      statusEl.className = "status";
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = err.message;
+      statusEl.className = "status err";
+    }
+    organogram.innerHTML = `<p class="status err">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+$("#excoAssignForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const editingId = $("#excoEditingId")?.value || "";
+  const statusEl = $("#excoStatus");
+  const payload = {
+    memberId: Number(form.memberId?.value),
+    title: $("#excoTitle")?.value.trim(),
+    appointedOn: form.appointedOn?.value,
+    tenureYears: form.tenureYears?.value === "" ? null : Number(form.tenureYears.value),
+    dashboardAccess: Boolean(form.dashboardAccess?.checked),
+  };
+  try {
+    const res = await fetch(editingId ? `/api/exco/${editingId}` : "/api/exco", {
+      method: editingId ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Save failed");
+    if (statusEl) {
+      statusEl.textContent = editingId ? "Position Updated." : "Position Added.";
+      statusEl.className = "status ok";
+    }
+    resetExcoForm();
+    await loadExcoPanel();
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = err.message;
+      statusEl.className = "status err";
+    }
+  }
+});
+
+$("#excoCancelEdit")?.addEventListener("click", resetExcoForm);
+$("#refreshExco")?.addEventListener("click", loadExcoPanel);
+
+$("#excoPositionsBody")?.addEventListener("click", async (e) => {
+  const statusEl = $("#excoStatus");
+  const editBtn = e.target.closest(".exco-edit");
+  if (editBtn) {
+    const position = excoPositionsCache.find((p) => String(p.id) === editBtn.dataset.id);
+    if (position) startExcoEdit(position);
+    return;
+  }
+  const removeBtn = e.target.closest(".exco-remove");
+  if (removeBtn) {
+    const position = excoPositionsCache.find((p) => String(p.id) === removeBtn.dataset.id);
+    if (!position) return;
+    if (!window.confirm(`Remove ${position.memberName} From ${position.title}?`)) return;
+    try {
+      const res = await fetch(`/api/exco/${position.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Remove failed");
+      await loadExcoPanel();
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = err.message;
+        statusEl.className = "status err";
+      }
+    }
+    return;
+  }
+  const moveBtn = e.target.closest(".exco-move");
+  if (moveBtn) {
+    const index = excoPositionsCache.findIndex((p) => String(p.id) === moveBtn.dataset.id);
+    const dir = moveBtn.dataset.dir === "up" ? -1 : 1;
+    const swap = index + dir;
+    if (index < 0 || swap < 0 || swap >= excoPositionsCache.length) return;
+    const ids = excoPositionsCache.map((p) => p.id);
+    [ids[index], ids[swap]] = [ids[swap], ids[index]];
+    try {
+      const res = await fetch("/api/exco/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Reorder failed");
+      excoPositionsCache = data.positions || excoPositionsCache;
+      renderExcoOrganogram(excoPositionsCache);
+      renderExcoPositionsTable(excoPositionsCache);
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = err.message;
+        statusEl.className = "status err";
+      }
+    }
+  }
 });
 
 async function loadEmailSendAuditBatch(batchId) {

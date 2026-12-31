@@ -165,6 +165,15 @@ After you submit an application, it goes to administrators automatically.
 2. Sign in with organization code, staff email, and password.
 3. You can **view** Cooperative data. You **cannot** change anything.
 
+### Executive Committee members — dashboard-only access
+
+Members assigned an exco role **with the dashboard grant** can sign in on
+the admin portal (**https://peerfinancemanager.com/admin**) with their
+member credentials. They see only two things: the **Cooperative Books**
+dashboard and the **Executive Committee** organogram. Nothing else, and
+they cannot change anything. The grant ends automatically when their
+tenure ends (or when the admin removes it).
+
 ---
 
 ## 6. Administrators — Overview
@@ -192,6 +201,7 @@ The top-right shows your **role** (Administrator, Staff, or Member) and your nam
 | **Public Pages** | Publish About Us and Bylaws for prospective members. |
 | **Forms & Documents** | FlexxForms setup; review and approve membership applications. |
 | **Subscription** | PFM platform billing (Stripe or check). |
+| **Executive Committee** | Assign exco roles (President, Treasurer, etc.) to members, set tenure, and see the organogram at a glance. |
 | **Users** | Member logins, staff accounts, download credentials. |
 | **Automated Messages** | View and edit the wording of emails members receive automatically. |
 | **Maintenance** | Download/restore database backup; normalize profiles; upload loan reference workbook. |

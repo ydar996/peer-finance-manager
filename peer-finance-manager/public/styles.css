@@ -3275,3 +3275,119 @@ tr.loan-row:hover { background: #f8fafc; }
   background: var(--surface-alt, #f3f4f6);
   user-select: all;
 }
+
+/* ---------------- Executive Committee ---------------- */
+.exco-organogram {
+  margin: 16px 0 24px;
+}
+.exco-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.exco-tree-top {
+  display: flex;
+  justify-content: center;
+}
+.exco-tree-connector {
+  width: 2px;
+  height: 28px;
+  background: #cbd5e1;
+}
+.exco-tree-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  width: 100%;
+  border-top: 2px solid #cbd5e1;
+  padding-top: 16px;
+}
+.exco-node {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+}
+.exco-node-top {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15);
+  min-width: 210px;
+}
+.exco-node-ended {
+  opacity: 0.55;
+}
+.exco-node-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+.exco-node-name {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.exco-node-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+.exco-access-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  border: 1px solid #a5b4fc;
+  color: #3730a3;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.exco-section-title {
+  margin: 20px 0 10px;
+  font-size: 1rem;
+}
+.exco-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.exco-access-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.exco-order-col {
+  white-space: nowrap;
+}
+.exco-order-col .btn {
+  padding: 2px 8px;
+  margin-right: 4px;
+}
+.exco-actions {
+  white-space: nowrap;
+}
+tr.exco-ended td {
+  opacity: 0.6;
+}
+@media (max-width: 600px) {
+  .exco-tree {
+    align-items: stretch;
+  }
+  .exco-tree-top {
+    justify-content: stretch;
+  }
+  .exco-node-top {
+    min-width: 0;
+    width: 100%;
+  }
+  .exco-tree-connector {
+    margin: 0 auto;
+  }
+}

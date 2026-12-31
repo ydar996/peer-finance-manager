@@ -81,6 +81,7 @@ const {
   requireAdmin,
   requireActiveMemberAccount,
   requireCooperativeView,
+  requireCooperativeViewOrExco,
   requireMemberSelf,
   blockWritesUnlessAdmin,
   restoreOrgContext,
@@ -422,6 +423,9 @@ app.use("/api", blockWritesUnlessAdmin);
 
 const { registerAdminDataRoutes } = require("./lib/admin-data-routes");
 registerAdminDataRoutes(app, { requireAdmin, restoreOrgContext, upload });
+
+const { registerExcoRoutes } = require("./lib/exco-routes");
+registerExcoRoutes(app, { requireAdmin, requireCooperativeViewOrExco, restoreOrgContext });
 
 const { registerMessagingRoutes } = require("./lib/messaging-routes");
 registerMessagingRoutes(app, {
@@ -1735,7 +1739,7 @@ app.post("/api/ledger-adjustments/split", requireAdmin, restoreOrgContext, (req,
   }
 });
 
-app.get("/api/books", requireCooperativeView, (req, res) => {
+app.get("/api/books", requireCooperativeViewOrExco, (req, res) => {
   try {
     res.json({ books: getCooperativeBooks() });
   } catch (err) {

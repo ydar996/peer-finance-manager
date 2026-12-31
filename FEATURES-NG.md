@@ -254,6 +254,15 @@ review-approve-track workflow. Only the cooperative's own branding shows.
   admin and staff accounts
 - **Members never see settings** — their portal is balances, statements,
   and messages only
+- **Executive Committee tab**: assign executive roles (President, Vice
+  President, Secretary, Treasurer, or any custom title) to members, set a
+  tenure (unlimited, or a fixed number of years), and reorder the lineup.
+  The organogram at the top shows the whole committee at a glance: first
+  position on top, the rest in a row, with term end dates and a Dashboard
+  badge for members granted read-only Cooperative Books access. An exco
+  member with that grant can sign in on the admin portal with their
+  member credentials and sees only the dashboard plus the organogram;
+  the grant lapses automatically when the tenure ends
 
 ---
 

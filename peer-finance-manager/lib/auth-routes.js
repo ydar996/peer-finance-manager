@@ -356,8 +356,17 @@ function registerAuthRoutes(app, deps = {}) {
   app.get("/api/auth/me", requireAuth, (req, res) => {
     const { getCooperativeTimezone } = require("./cooperative-time");
     const { getPublicCountryProfile } = require("./country-profile");
+    const user = { ...(req.user || {}) };
+    if (user.role === "member" && user.memberId) {
+      try {
+        const { memberHasActiveExcoDashboardAccess } = require("./exco-service");
+        user.excoDashboard = memberHasActiveExcoDashboardAccess(user.memberId);
+      } catch (_) {
+        user.excoDashboard = false;
+      }
+    }
     res.json({
-      user: req.user,
+      user,
       cooperativeTimezone: getCooperativeTimezone(),
       countryProfile: getPublicCountryProfile(),
     });

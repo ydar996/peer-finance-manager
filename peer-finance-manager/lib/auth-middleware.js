@@ -63,6 +63,21 @@ function requireCooperativeView(req, res, next) {
   res.status(403).json({ error: "Access denied" });
 }
 
+/** Cooperative Books dashboard + exco organogram reads: admins/staff, or a
+ * member holding an active exco position with the dashboard grant. Runs
+ * inside the org context set by attachUser. */
+function requireCooperativeViewOrExco(req, res, next) {
+  if (canViewCooperative(req.user)) return next();
+  const user = req.user;
+  if (user?.role === ROLES.MEMBER && user.memberId) {
+    try {
+      const { memberHasActiveExcoDashboardAccess } = require("./exco-service");
+      if (memberHasActiveExcoDashboardAccess(user.memberId)) return next();
+    } catch (_) {}
+  }
+  res.status(403).json({ error: "Access denied" });
+}
+
 function requireMemberSelf(paramName = "id") {
   return (req, res, next) => {
     const user = req.user;
@@ -105,6 +120,7 @@ module.exports = {
   requireActiveMemberAccount,
   requireAdmin,
   requireCooperativeView,
+  requireCooperativeViewOrExco,
   requireMemberSelf,
   blockWritesUnlessAdmin,
   restoreOrgContext,
