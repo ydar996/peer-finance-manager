@@ -313,6 +313,35 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-23** - **New feature: Executive Committee tab with organogram,
+  tenure, and dashboard-only member access.** New admin tab (sidebar
+  ADMINISTRATION group, data-roles="admin,staff,exco") at #panel-exco:
+  organogram (first position on top, rest in a row; term end + Dashboard
+  badge per card) above an Assign-a-Role form (member-picker, free-text
+  title with suggested titles datalist, appointed date, tenure select
+  Unlimited/1-5 years, "Allow Cooperative Books Dashboard View" checkbox)
+  and a positions table with move up/down, Edit (loads into the form),
+  Remove. Backend: lib/exco-service.js (exco_positions table in the org
+  DB: title, member_id, sort_order, appointed_on, tenure_years NULL =
+  unlimited, ends_on derived, dashboard_access; ends_on = appointed +
+  tenure years) and lib/exco-routes.js (GET /api/exco via the new
+  requireCooperativeViewOrExco guard; POST/PATCH/DELETE + POST
+  /api/exco/order are requireAdmin - blockWritesUnlessAdmin already
+  covers writes too). EXCO DASHBOARD ACCESS MODEL: a member holding an
+  ACTIVE (non-expired) position with dashboard_access may sign in on
+  /admin with member credentials - server-side portalAllowsUser
+  (auth-service) permits member+grant into the admin portal; /api/auth/me
+  attaches excoDashboard so the client userMatchesPortal mirrors it; a
+  new effectiveRole() returns "exco" for that session, unlocking only the
+  books + exco tabs; GET /api/books switched from requireCooperativeView
+  to requireCooperativeViewOrExco (all other requireCooperativeView
+  endpoints stay admin/staff only - members still 403 on loans, expenses
+  etc). Exco members also see a "Dashboard-Only Access" banner and are
+  labeled "Executive Committee" in the session header. Their membership
+  portal access is unchanged. Caveat: positions are not auto-ended when a
+  member leaves the Cooperative, but former members cannot log in anyway
+  (membership-status gate in login()). Named-form-field trap avoided:
+  form.title is the DOM title attribute, not the input - use #excoTitle.
 - **2026-12-23** - **Email-notice click fix, take 2: covered the actual
   list.** The first fix delegated on #emailSendAuditBody, but the list the
   Owner means (Messages > Email Notices folder) renders into
