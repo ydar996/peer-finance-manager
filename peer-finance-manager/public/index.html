@@ -661,18 +661,7 @@
               </label>
               <label>Role Title
                 <input type="text" name="title" id="excoTitle" list="excoTitleSuggestions" placeholder="President" maxlength="80" required />
-                <datalist id="excoTitleSuggestions">
-                  <option value="President"></option>
-                  <option value="Vice President"></option>
-                  <option value="Secretary"></option>
-                  <option value="Assistant Secretary"></option>
-                  <option value="Treasurer"></option>
-                  <option value="Financial Secretary"></option>
-                  <option value="Public Relations Officer"></option>
-                  <option value="Ex-Officio"></option>
-                  <option value="Trustee"></option>
-                  <option value="Committee Member"></option>
-                </datalist>
+                <datalist id="excoTitleSuggestions"></datalist>
               </label>
               <label>Appointed On
                 <input type="date" name="appointedOn" id="excoAppointedOn" required />
@@ -697,6 +686,18 @@
               <button type="button" class="btn hidden" id="excoCancelEdit">Cancel Edit</button>
             </div>
           </form>
+
+          <details class="profile-disclosure exco-roles-manage" id="excoRolesManage">
+            <summary>Manage Role Titles</summary>
+            <div class="profile-disclosure-body">
+              <p class="hint subtle">These Titles Appear in the Role Title Suggestions When Assigning a Position. New Titles Used on a Position Are Saved Here Automatically.</p>
+              <div id="excoRolesList" class="exco-roles-list"></div>
+              <form id="excoRoleAddForm" class="exco-role-add">
+                <input type="text" id="excoNewRoleTitle" placeholder="New Role Title" maxlength="80" autocomplete="off" required />
+                <button type="submit" class="btn">Add Role</button>
+              </form>
+            </div>
+          </details>
 
           <h3 class="exco-section-title">Committee Positions</h3>
           <div class="table-wrap compact">

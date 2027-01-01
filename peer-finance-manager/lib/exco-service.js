@@ -4,6 +4,19 @@
 
 const { getDb } = require("../db/database");
 
+const DEFAULT_EXCO_ROLES = [
+  "President",
+  "Vice President",
+  "Secretary",
+  "Assistant Secretary",
+  "Treasurer",
+  "Financial Secretary",
+  "Public Relations Officer",
+  "Ex-Officio",
+  "Trustee",
+  "Committee Member",
+];
+
 function ensureExcoSchema(db = getDb()) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS exco_positions (
@@ -19,7 +32,19 @@ function ensureExcoSchema(db = getDb()) {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_exco_positions_member ON exco_positions(member_id);
+    CREATE TABLE IF NOT EXISTS exco_roles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL COLLATE NOCASE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_exco_roles_title ON exco_roles(title);
   `);
+  const count = db.prepare(`SELECT COUNT(*) AS n FROM exco_roles`).get().n;
+  if (count === 0) {
+    const insert = db.prepare(`INSERT INTO exco_roles (title, sort_order) VALUES (?, ?)`);
+    DEFAULT_EXCO_ROLES.forEach((title, index) => insert.run(title, index + 1));
+  }
 }
 
 function computeEndsOn(appointedOn, tenureYears) {
@@ -91,12 +116,52 @@ function nextSortOrder(db) {
   return row.next;
 }
 
+function cleanRoleTitle(title) {
+  const clean = String(title || "").trim();
+  if (!clean) throw new Error("Role title is required");
+  if (clean.length > 80) throw new Error("Role title is too long (80 characters max)");
+  return clean;
+}
+
+// Persist a title in the managed role catalog so it appears in the Role
+// Title suggestions next time. INSERT OR IGNORE dedupes case-insensitively
+// (title column is COLLATE NOCASE with a unique index).
+function ensureExcoRole(title, db = getDb()) {
+  const clean = cleanRoleTitle(title);
+  const next = db
+    .prepare(`SELECT COALESCE(MAX(sort_order), 0) + 1 AS next FROM exco_roles`)
+    .get().next;
+  db.prepare(`INSERT OR IGNORE INTO exco_roles (title, sort_order) VALUES (?, ?)`).run(
+    clean,
+    next
+  );
+}
+
+function listExcoRoles(db = getDb()) {
+  ensureExcoSchema(db);
+  return db
+    .prepare(`SELECT id, title FROM exco_roles ORDER BY sort_order ASC, id ASC`)
+    .all();
+}
+
+function createExcoRole(title) {
+  const db = getDb();
+  ensureExcoSchema(db);
+  ensureExcoRole(title, db);
+  return listExcoRoles(db);
+}
+
+function deleteExcoRole(id) {
+  const db = getDb();
+  ensureExcoSchema(db);
+  db.prepare(`DELETE FROM exco_roles WHERE id = ?`).run(Number(id));
+  return listExcoRoles(db);
+}
+
 function createExcoPosition({ title, memberId, tenureYears, appointedOn, dashboardAccess }) {
   const db = getDb();
   ensureExcoSchema(db);
-  const cleanTitle = String(title || "").trim();
-  if (!cleanTitle) throw new Error("Role title is required");
-  if (cleanTitle.length > 80) throw new Error("Role title is too long (80 characters max)");
+  const cleanTitle = cleanRoleTitle(title);
   const member = assertMemberExists(memberId, db);
   const appointed = String(appointedOn || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
   if (Number.isNaN(new Date(`${appointed}T00:00:00Z`).getTime())) {
@@ -117,6 +182,7 @@ function createExcoPosition({ title, memberId, tenureYears, appointedOn, dashboa
       computeEndsOn(appointed, years),
       dashboardAccess ? 1 : 0
     );
+  ensureExcoRole(cleanTitle, db);
   return getExcoPosition(result.lastInsertRowid);
 }
 
@@ -143,9 +209,7 @@ function updateExcoPosition(id, patch = {}) {
   if (!existing) throw new Error("Committee position not found");
 
   const title =
-    patch.title !== undefined ? String(patch.title || "").trim() : existing.title;
-  if (!title) throw new Error("Role title is required");
-  if (title.length > 80) throw new Error("Role title is too long (80 characters max)");
+    patch.title !== undefined ? cleanRoleTitle(patch.title) : existing.title;
 
   const memberId =
     patch.memberId !== undefined ? assertMemberExists(patch.memberId, db).id : existing.member_id;
@@ -183,6 +247,7 @@ function updateExcoPosition(id, patch = {}) {
     access,
     Number(id)
   );
+  ensureExcoRole(title, db);
   return getExcoPosition(id);
 }
 
@@ -229,6 +294,9 @@ function memberHasActiveExcoDashboardAccess(memberId) {
 module.exports = {
   ensureExcoSchema,
   computeEndsOn,
+  listExcoRoles,
+  createExcoRole,
+  deleteExcoRole,
   listExcoPositions,
   getExcoPosition,
   createExcoPosition,

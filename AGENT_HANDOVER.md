@@ -313,6 +313,18 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-23** - **Managed exco role catalog (custom roles persist).**
+  New org-scoped `exco_roles` table seeded with the original 10 datalist
+  titles (President ... Committee Member). New "Manage Role Titles"
+  disclosure on the Executive Committee panel lists catalog chips with
+  remove buttons plus an add form; the assign form's Role Title datalist
+  is now populated from the catalog instead of hardcoded options. Custom
+  titles typed on a position are auto-saved to the catalog (case-insensitive
+  dedupe via `title COLLATE NOCASE` unique index) so they persist.
+  Deleting a catalog role does not touch positions already using the
+  title. `GET /api/exco` now also returns `roles`; new `POST/DELETE
+  /api/exco/roles`. Tested on a copy of real data: seed, add+dedupe,
+  auto-add on assign, delete-keeps-position all pass.
 - **2026-12-23** - **Exco panel polish: submit spacing + labeled organogram
   section.** .form-actions was unstyled, so the Add to Committee button
   sat flush under the member field (added margin-top: 14px scoped to

@@ -259,7 +259,10 @@ review-approve-track workflow. Only the cooperative's own branding shows.
   tenure (unlimited, or a fixed number of years), and reorder the lineup.
   The organogram at the top shows the whole committee at a glance: first
   position on top, the rest in a row, with term end dates and a Dashboard
-  badge for members granted read-only Cooperative Books access. An exco
+  badge for members granted read-only Cooperative Books access. Role
+  titles come from a managed catalog (Manage Role Titles): add or remove
+  your own, and any custom title typed on a position is saved for reuse.
+  An exco
   member with that grant can sign in on the admin portal with their
   member credentials and sees only the dashboard plus the organogram;
   the grant lapses automatically when the tenure ends

@@ -201,7 +201,7 @@ The top-right shows your **role** (Administrator, Staff, or Member) and your nam
 | **Public Pages** | Publish About Us and Bylaws for prospective members. |
 | **Forms & Documents** | FlexxForms setup; review and approve membership applications. |
 | **Subscription** | PFM platform billing (Stripe or check). |
-| **Executive Committee** | Assign exco roles (President, Treasurer, etc.) to members, set tenure, and see the organogram at a glance. |
+| **Executive Committee** | Assign exco roles (President, Treasurer, etc.) to members, set tenure, and see the organogram at a glance. Manage Role Titles lets you add your own roles; custom titles used on a position are saved automatically. |
 | **Users** | Member logins, staff accounts, download credentials. |
 | **Automated Messages** | View and edit the wording of emails members receive automatically. |
 | **Maintenance** | Download/restore database backup; normalize profiles; upload loan reference workbook. |
