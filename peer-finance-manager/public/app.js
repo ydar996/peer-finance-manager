@@ -6789,6 +6789,35 @@ $("#emailNoticeBack")?.addEventListener("click", () => {
 /* ---------------- Executive Committee ---------------- */
 
 let excoPositionsCache = [];
+let excoRolesCache = [];
+
+function renderExcoTitleSuggestions(roles) {
+  const list = $("#excoTitleSuggestions");
+  if (!list) return;
+  list.innerHTML = roles
+    .map((r) => `<option value="${escapeHtml(r.title)}"></option>`)
+    .join("");
+}
+
+function renderExcoRoles(roles) {
+  const host = $("#excoRolesList");
+  if (!host) return;
+  if (!roles.length) {
+    host.innerHTML = `<p class="hint">No Role Titles Yet. Add One Below or Assign a Position With a New Title.</p>`;
+    return;
+  }
+  host.innerHTML = roles
+    .map(
+      (r) => `<span class="exco-role-chip">${escapeHtml(r.title)}<button type="button" class="exco-role-remove" data-id="${r.id}" aria-label="Remove ${escapeHtml(r.title)}">&times;</button></span>`
+    )
+    .join("");
+}
+
+function applyExcoRoles(roles) {
+  excoRolesCache = roles || [];
+  renderExcoTitleSuggestions(excoRolesCache);
+  renderExcoRoles(excoRolesCache);
+}
 
 function excoTenureLabel(position) {
   if (!position.tenureYears) return "Unlimited";
@@ -6912,6 +6941,7 @@ async function loadExcoPanel() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to load committee");
     excoPositionsCache = data.positions || [];
+    applyExcoRoles(data.roles);
     renderExcoOrganogram(excoPositionsCache);
     renderExcoPositionsTable(excoPositionsCache);
     if (statusEl) {
@@ -6963,6 +6993,52 @@ $("#excoAssignForm")?.addEventListener("submit", async (e) => {
 
 $("#excoCancelEdit")?.addEventListener("click", resetExcoForm);
 $("#refreshExco")?.addEventListener("click", loadExcoPanel);
+
+$("#excoRoleAddForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $("#excoNewRoleTitle");
+  const statusEl = $("#excoStatus");
+  try {
+    const res = await fetch("/api/exco/roles", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: input?.value }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Add failed");
+    applyExcoRoles(data.roles);
+    if (input) input.value = "";
+    if (statusEl) {
+      statusEl.textContent = "Role Title Saved.";
+      statusEl.className = "status ok";
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = err.message;
+      statusEl.className = "status err";
+    }
+  }
+});
+
+$("#excoRolesList")?.addEventListener("click", async (e) => {
+  const btn = e.target.closest(".exco-role-remove");
+  if (!btn) return;
+  const role = excoRolesCache.find((r) => String(r.id) === btn.dataset.id);
+  if (!role) return;
+  const statusEl = $("#excoStatus");
+  if (!window.confirm(`Remove Role Title "${role.title}"? Positions Already Using It Keep Their Title.`)) return;
+  try {
+    const res = await fetch(`/api/exco/roles/${role.id}`, { method: "DELETE" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Remove failed");
+    applyExcoRoles(data.roles);
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = err.message;
+      statusEl.className = "status err";
+    }
+  }
+});
 
 $("#excoPositionsBody")?.addEventListener("click", async (e) => {
   const statusEl = $("#excoStatus");

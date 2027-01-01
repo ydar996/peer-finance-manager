@@ -1,5 +1,8 @@
 const {
   listExcoPositions,
+  listExcoRoles,
+  createExcoRole,
+  deleteExcoRole,
   createExcoPosition,
   updateExcoPosition,
   deleteExcoPosition,
@@ -9,9 +12,25 @@ const {
 function registerExcoRoutes(app, { requireAdmin, requireCooperativeViewOrExco, restoreOrgContext }) {
   app.get("/api/exco", requireCooperativeViewOrExco, restoreOrgContext, (req, res) => {
     try {
-      res.json({ positions: listExcoPositions() });
+      res.json({ positions: listExcoPositions(), roles: listExcoRoles() });
     } catch (err) {
       res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/exco/roles", requireAdmin, restoreOrgContext, (req, res) => {
+    try {
+      res.status(201).json({ roles: createExcoRole(req.body?.title) });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.delete("/api/exco/roles/:id", requireAdmin, restoreOrgContext, (req, res) => {
+    try {
+      res.json({ roles: deleteExcoRole(req.params.id) });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
     }
   });
 

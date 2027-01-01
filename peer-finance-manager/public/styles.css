@@ -3398,6 +3398,63 @@ tr.exco-ended td {
   padding: 28px 16px;
   text-align: center;
 }
+.exco-roles-manage summary {
+  cursor: pointer;
+  padding: 12px 16px;
+  font-weight: 600;
+  color: #0f172a;
+}
+.exco-roles-manage .profile-disclosure-body {
+  padding: 0 16px 16px;
+}
+.exco-roles-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.exco-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.exco-role-remove {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 999px;
+}
+.exco-role-remove:hover {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+.exco-role-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.exco-role-add input {
+  flex: 1;
+  max-width: 320px;
+}
+@media (max-width: 600px) {
+  .exco-role-add {
+    flex-direction: column;
+  }
+  .exco-role-add input {
+    max-width: none;
+  }
+}
 .exco-assign-form .form-actions {
   margin-top: 14px;
 }
