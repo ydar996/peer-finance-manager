@@ -313,6 +313,13 @@ Source of truth: `peer-finance-manager/lib/platform-billing-constants.js`. Strip
 
 ## Changelog
 
+- **2026-12-23** - **Exco panel polish: submit spacing + labeled organogram
+  section.** .form-actions was unstyled, so the Add to Committee button
+  sat flush under the member field (added margin-top: 14px scoped to
+  .exco-assign-form). The organogram area previously showed only a lone
+  hint line when empty, so the section was invisible; it now has a
+  "Committee Organogram" h3 header and a dashed .exco-empty placeholder
+  box explaining the chart builds there once roles are assigned.
 - **2026-12-23** - **New feature: Executive Committee tab with organogram,
   tenure, and dashboard-only member access.** New admin tab (sidebar
   ADMINISTRATION group, data-roles="admin,staff,exco") at #panel-exco:

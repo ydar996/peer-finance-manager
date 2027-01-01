@@ -3391,3 +3391,13 @@ tr.exco-ended td {
     margin: 0 auto;
   }
 }
+
+.exco-empty {
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 28px 16px;
+  text-align: center;
+}
+.exco-assign-form .form-actions {
+  margin-top: 14px;
+}

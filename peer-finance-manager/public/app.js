@@ -6804,7 +6804,7 @@ function renderExcoOrganogram(positions) {
   const host = $("#excoOrganogram");
   if (!host) return;
   if (!positions.length) {
-    host.innerHTML = `<p class="hint">No Committee Positions Yet.</p>`;
+    host.innerHTML = `<div class="exco-empty"><p class="hint">No Committee Positions Yet. Assign a Role Below and the Organogram Builds Here.</p></div>`;
     return;
   }
   const card = (p, isTop) => `
